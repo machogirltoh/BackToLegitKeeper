@@ -1,0 +1,85 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Back-to-Legit Keeper</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Full-Width Top Title Header Bar -->
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a class="brand-link" onclick="navigateTo('home')">
+                <svg width="42" height="42" viewBox="0 0 64 64" aria-label="Back-to-Legit Keeper Logo">
+                    <circle cx="32" cy="32" r="30" fill="#450000" stroke="#FFD700" stroke-width="3" />
+                    <circle cx="32" cy="32" r="24" fill="none" stroke="#FFD700" stroke-width="1.2" stroke-dasharray="3 2" />
+                    <polygon points="32,12 36.8,22.2 48,23.6 39.8,31.4 42,42.5 32,37 22,42.5 24.2,31.4 16,23.6 27.2,22.2" fill="#FFD700" />
+                    <circle cx="32" cy="31" r="6" fill="#660000" stroke="#FFD700" stroke-width="1.5" />
+                </svg>
+                <div class="brand-title-group">
+                    <span class="brand-name">Back-to-Legit Keeper</span>
+                    <span class="brand-sub">Polytechnic University of the Philippines - Sta. Mesa</span>
+                </div>
+            </a>
+
+            <div class="navbar-right-controls">
+                <button type="button" class="header-profile-btn nav-btn" data-page="auth" onclick="navigateTo('auth')" id="navAuthBtn" title="Log In or Sign Up">
+                    <img id="navUserAvatar" class="nav-user-pill" src="" alt="Profile Picture" style="display:none;" />
+                    <span id="navAuthLabel">Log In / Sign Up</span>
+                </button>
+
+                <button type="button" class="nav-toggle-btn" id="navToggleBtn" onclick="toggleRightDrawer()" title="Open menu" aria-label="Open menu" aria-expanded="false" aria-controls="rightDrawer">&#9776;</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Right-Side Menu Drawer -->
+    <div class="right-drawer-backdrop" id="rightDrawerBackdrop" onclick="closeRightDrawer()"></div>
+    <aside class="right-drawer" id="rightDrawer" aria-label="Navigation Drawer">
+        <div class="right-drawer-header">
+            <span class="right-drawer-title">Menu</span>
+            <button type="button" class="drawer-close-btn" onclick="closeRightDrawer()" title="Close menu">&times; Close</button>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Primary Pages" style="display:flex; flex-direction:column; gap:0.45rem;">
+            <button class="nav-btn active" data-page="home" onclick="navigateTo('home'); closeRightDrawer();">
+                <span class="nav-btn-left">Home</span>
+            </button>
+            <button class="nav-btn" data-page="feed" onclick="navigateTo('feed'); closeRightDrawer();">
+                <span class="nav-btn-left">Feed</span>
+            </button>
+            <button class="nav-btn" data-page="post" onclick="navigateTo('post'); closeRightDrawer();">
+                <span class="nav-btn-left">Post / Ask</span>
+            </button>
+            <button class="nav-btn" data-page="admin" onclick="navigateTo('admin'); closeRightDrawer();" id="navAdminBtn" style="display:none;">
+                <span class="nav-btn-left">Admin Dashboard</span>
+                <span class="notif-badge" id="adminPendingBadge">0</span>
+            </button>
+            <button class="nav-btn" data-page="archived" onclick="navigateTo('archived'); closeRightDrawer();" id="navArchivedBtn" style="display:none;">
+                <span class="nav-btn-left">Archived (Claimed)</span>
+            </button>
+            <button class="nav-btn" data-page="notifications" onclick="navigateTo('notifications'); closeRightDrawer();" id="navNotifBtn" style="display:none;">
+                <span class="nav-btn-left">Notifications</span>
+                <span class="notif-badge" id="notifUnreadCount">0</span>
+            </button>
+        </nav>
+    </aside>
+
+    <main class="main-container">
+        @RenderBody()
+    </main>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <footer>
+        Back-to-Legit Keeper &bull; PUP Lost and Found System
+    </footer>
+
+    <script src="~/js/portal.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

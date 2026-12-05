@@ -1,0 +1,825 @@
+﻿@{
+    ViewData["Title"] = "PUP Iskolar Lost & Found Portal";
+}
+
+<!-- PAGE 1: FRONT PAGE -->
+<section id="page-home" class="page active">
+    <div class="hero-card">
+        <div class="hero-logo-wrap">
+            <svg width="128" height="128" viewBox="0 0 120 120" aria-label="Large PUP Lost and Found Emblem">
+                <circle cx="60" cy="60" r="56" fill="#3a0000" stroke="#FFD700" stroke-width="4" />
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#FFD700" stroke-width="1.5" />
+                <polygon points="60,20 69.5,39.5 91,42.5 75.5,57.5 79.2,79 60,68.8 40.8,79 44.5,57.5 29,42.5 50.5,39.5" fill="#FFD700" />
+                <circle cx="57" cy="57" r="11" fill="#660000" stroke="#FFD700" stroke-width="2.5" />
+                <line x1="65" y1="65" x2="75" y2="75" stroke="#FFD700" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+        </div>
+        <div>
+            <span class="hero-badge">PUP Lost and Found System</span>
+            <h1 class="hero-title">Is it lost in <span>Sta. Mesa</span> too?</h1>
+            <p class="hero-desc">
+                Just like those late-night commuter thoughts, your missing tumbler, ID, or umbrella might
+                still be waiting around PUP. Browse approved campus finds, filter by color or material,
+                post a report (anonymously if you prefer), and set a safe meetup to bring it back home.
+            </p>
+            <div class="hero-actions">
+                <button class="btn btn-gold" onclick="navigateTo('feed')">Browse Lost &amp; Found Feed</button>
+                <button class="btn btn-outline-light" onclick="navigateTo('post')">Post Found / Ask Lost</button>
+                <button class="btn btn-outline-light" onclick="navigateTo('auth')">Sign In / Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-grid">
+        <div class="card">
+            <div class="card-header-maroon">
+                <h2 class="card-title">How It Works</h2>
+            </div>
+            <p style="font-size:0.9rem; color:var(--text-muted);">
+                <strong>1. Admin Approval &amp; Scroll Feed:</strong> Submitted posts go through admin approval before appearing in the feed, where you can sort by date and filter by material or color.<br />
+                <strong>2. Anonymous Posting &amp; Flagging:</strong> Choose to post anonymously or report suspicious/inappropriate listings for admin review.<br />
+                <strong>3. Claiming &amp; Archive:</strong> Once an item is returned and marked claimed by an admin, it automatically moves to the Archived section.
+            </p>
+        </div>
+        <div class="card">
+            <div class="card-header-maroon">
+                <h2 class="card-title">Why We Created This System</h2>
+            </div>
+            <p style="font-size:0.9rem; color:var(--text-muted);">
+                Developed as a project for Applications Development and Emerging Technologies,
+                BALIK or Back-to-Legit Keeper was created to provide the PUP community with a
+                centralized, organized, and accessible platform for reporting and recovering
+                misplaced belongings on campus. Instead of relying on scattered social media
+                posts that easily get buried, this system helps Iskolars quickly search filtered
+                listings, connect safely with finders or owners, and reunite with their lost items
+                more efficiently. Mula sa'yo, para sa bayan.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- PAGE 2: FACEBOOK-STYLE LOST & FOUND FEED -->
+<section id="page-feed" class="page">
+    <div class="feed-layout">
+        <aside class="filter-card">
+            <div class="card-header-maroon">
+                <h2 class="card-title">Sort &amp; Filter</h2>
+                <button class="btn btn-outline-maroon btn-sm" onclick="resetFilters()">Reset</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="filterType">Post Type</label>
+                <select id="filterType" class="form-select" onchange="renderFeed()">
+                    <option value="all">All Posts (Found &amp; Lost)</option>
+                    <option value="found">Found Items Only</option>
+                    <option value="lost">Asked / Lost Items Only</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="sortDate">Sort by Date Found / Posted</label>
+                <select id="sortDate" class="form-select" onchange="renderFeed()">
+                    <option value="newest">Newest Date First</option>
+                    <option value="oldest">Oldest Date First</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="filterExactDate">Specific Date Found</label>
+                <input type="date" id="filterExactDate" class="form-control" onchange="renderFeed()" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="filterMaterial">Material Made From</label>
+                <select id="filterMaterial" class="form-select" onchange="renderFeed()">
+                    <option value="all">All Materials</option>
+                    <option value="Metal / Aluminum">Metal / Aluminum</option>
+                    <option value="Fabric / Cloth">Fabric / Cloth</option>
+                    <option value="Plastic / Acrylic">Plastic / Acrylic</option>
+                    <option value="Leather / Faux Leather">Leather / Faux Leather</option>
+                    <option value="Paper / Card / ID">Paper / Card / ID</option>
+                    <option value="Glass / Electronic">Glass / Electronic</option>
+                    <option value="Rubber / Silicone">Rubber / Silicone</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="filterColor">Item Color</label>
+                <select id="filterColor" class="form-select" onchange="renderFeed()">
+                    <option value="all">All Colors</option>
+                    <option value="Maroon">Maroon</option>
+                    <option value="Gold / Yellow">Gold / Yellow</option>
+                    <option value="Black">Black</option>
+                    <option value="White">White</option>
+                    <option value="Blue / Navy">Blue / Navy</option>
+                    <option value="Red">Red</option>
+                    <option value="Green">Green</option>
+                    <option value="Brown / Tan">Brown / Tan</option>
+                    <option value="Gray / Silver">Gray / Silver</option>
+                    <option value="Multicolor">Multicolor</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="filterSearch">Search Keyword or Where Found</label>
+                <input type="text" id="filterSearch" class="form-control" placeholder="e.g. tumbler, ID, Main Lobby..." oninput="renderFeed()" />
+            </div>
+        </aside>
+
+        <div class="feed-stream">
+            <div class="quick-post-bar">
+                <img id="feedCurrentUserPP" class="pp-avatar" src="" alt="Your Profile Picture" />
+                <button class="quick-post-trigger" onclick="navigateTo('post')">
+                    Found an item on campus or asking for something you lost? Create a post...
+                </button>
+                <button class="btn btn-maroon btn-sm" onclick="navigateTo('post')">+ Post</button>
+            </div>
+
+            <div id="feedResultSummary" style="font-size:0.84rem; color:var(--text-muted); font-weight:600;"></div>
+            <div id="feedContainer"></div>
+        </div>
+    </div>
+</section>
+
+<!-- PAGE 3: POST A FOUND ITEM OR ASK FOR A LOST ITEM -->
+<section id="page-post" class="page">
+    <div class="card" style="max-width:780px; margin:0 auto;">
+        <div class="card-header-maroon">
+            <h2 class="card-title">Post a Found Item or Ask for a Lost Item</h2>
+            <span id="postingAsBadge" style="font-size:0.82rem; color:var(--text-muted);"></span>
+        </div>
+
+        <div class="mode-switch">
+            <button type="button" id="modeFoundBtn" class="mode-btn active-found" onclick="setPostMode('found')">
+                I FOUND AN ITEM (Report Found)
+            </button>
+            <button type="button" id="modeLostBtn" class="mode-btn" onclick="setPostMode('lost')">
+                I LOST AN ITEM (Ask Community)
+            </button>
+        </div>
+
+        <form id="itemPostForm" onsubmit="handleCreatePost(event)">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="postTitle">Item Name / Title *</label>
+                    <input type="text" id="postTitle" class="form-control" required placeholder="e.g., Insulated Maroon Tumbler, Student ID, Scientific Calculator" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="postDateLabel" for="postDate">Date Found *</label>
+                    <input type="date" id="postDate" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" id="postWhereLabel" for="postWhereFound">Where Was the Item Found? (Specific Campus Location) *</label>
+                <input type="text" id="postWhereFound" class="form-control" required placeholder="e.g., 3rd Floor Corridor, Main Building / Near Lagoon Bench / Library" />
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="postMaterial">Material Made From *</label>
+                    <select id="postMaterial" class="form-select" required>
+                        <option value="Metal / Aluminum">Metal / Aluminum</option>
+                        <option value="Fabric / Cloth">Fabric / Cloth</option>
+                        <option value="Plastic / Acrylic">Plastic / Acrylic</option>
+                        <option value="Leather / Faux Leather">Leather / Faux Leather</option>
+                        <option value="Paper / Card / ID">Paper / Card / ID</option>
+                        <option value="Glass / Electronic">Glass / Electronic</option>
+                        <option value="Rubber / Silicone">Rubber / Silicone</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="postColor">Primary Color *</label>
+                    <select id="postColor" class="form-select" required>
+                        <option value="Maroon">Maroon</option>
+                        <option value="Gold / Yellow">Gold / Yellow</option>
+                        <option value="Black">Black</option>
+                        <option value="White">White</option>
+                        <option value="Blue / Navy">Blue / Navy</option>
+                        <option value="Red">Red</option>
+                        <option value="Green">Green</option>
+                        <option value="Brown / Tan">Brown / Tan</option>
+                        <option value="Gray / Silver">Gray / Silver</option>
+                        <option value="Multicolor">Multicolor</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="postContact">Contact Info (Email, Messenger, or Mobile) *</label>
+                    <input type="text" id="postContact" class="form-control" required placeholder="e.g., iskolar@pup.edu.ph or m.me/username" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="postMeetupSpot">Preferred Meetup Place on Campus *</label>
+                    <input type="text" id="postMeetupSpot" class="form-control" required placeholder="e.g., PUP Main Lobby, Charlie del Rosario Hall, Student Center" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="postPhoto">Item Photo (Optional)</label>
+                <input type="file" id="postPhoto" class="form-control" accept="image/*" onchange="previewItemPhoto(event)" />
+                <img id="postPhotoPreview" class="item-photo" src="" alt="Item preview" style="display:none; margin-top:0.6rem; max-height:220px;" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="postDesc">Description &amp; Identifying Details *</label>
+                <textarea id="postDesc" class="form-textarea" required placeholder="Describe stickers, keychains, scratches, brand, or anything that helps verify ownership..."></textarea>
+            </div>
+
+            <div class="anon-box">
+                <label class="checkbox-row" style="margin-bottom:0;">
+                    <input type="checkbox" id="postAnonymous" />
+                    <span>
+                        <strong>Post Anonymously</strong> — Display your post as <em>Anonymous Iskolar</em> on the public feed (admins can still review moderation records if needed).
+                    </span>
+                </label>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="navigateTo('feed')">Cancel</button>
+                <button type="submit" class="btn btn-gold" id="submitPostBtn">Submit Found Item for Approval</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- PAGE 4: SIGN IN / SIGN UP & BROAD USER SETTINGS -->
+<section id="page-auth" class="page">
+    <div class="auth-wrapper">
+        <div id="profileCard" class="card" style="display:none; margin-bottom:1.25rem;">
+            <div class="card-header-maroon">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <h2 class="card-title">Account &amp; Broad User Settings</h2>
+                    <span id="profileRoleBadge" class="status-badge badge-user">User</span>
+                </div>
+                <button class="btn btn-maroon btn-sm" onclick="signOutUser()">Sign Out</button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:1.15rem; margin-bottom:1.25rem;">
+                <img id="profilePPAvatar" class="pp-avatar pp-avatar-lg" src="" alt="Profile Picture" />
+                <div>
+                    <h3 id="profileNameDisplay" style="font-size:1.25rem; color:var(--pup-maroon-dark);"></h3>
+                    <p id="profileEmailDisplay" style="font-size:0.88rem; color:var(--text-muted);"></p>
+                    <p id="profileContactDisplay" style="font-size:0.88rem; color:var(--text-muted);"></p>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">Profile Details (Modify Display Name &amp; Contact)</div>
+                <form onsubmit="handleUpdateUserDetails(event)">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="settingsNameInput">Display Full Name *</label>
+                            <input type="text" id="settingsNameInput" class="form-control" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="settingsContactInput">Preferred Contact Info *</label>
+                            <input type="text" id="settingsContactInput" class="form-control" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-gold btn-sm">Save Name &amp; Contact Changes</button>
+                </form>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">Profile Picture (Upload New or Choose Preset)</div>
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                    <label class="form-label" for="updatePPInput">Upload Custom Photo</label>
+                    <input type="file" id="updatePPInput" class="form-control" accept="image/*" onchange="handleProfilePictureChange(event)" />
+                </div>
+                <div class="form-label" style="margin-top:0.65rem;">Or Pick a Preset Avatar:</div>
+                <div class="preset-avatars" id="settingsPresetAvatars"></div>
+            </div>
+
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <button class="btn btn-gold btn-sm" onclick="navigateTo('post')">Post an Item</button>
+                <button class="btn btn-outline-maroon btn-sm" onclick="navigateTo('feed')">Go to Feed</button>
+                <button id="settingsAdminShortcut" class="btn btn-maroon btn-sm" style="display:none;" onclick="navigateTo('admin')">Open Admin Dashboard</button>
+                <button class="btn btn-outline-maroon btn-sm" onclick="signOutUser()">Sign Out</button>
+            </div>
+
+            <div class="danger-zone">
+                <div style="font-weight:800; color:var(--danger); font-size:0.92rem; margin-bottom:0.35rem;">Danger Zone — Account Deletion</div>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                    Permanently delete your account from the PUP Lost &amp; Found Portal. All posts created under your account will also be removed.
+                </p>
+                <button type="button" class="btn btn-danger btn-sm" onclick="handleDeleteOwnAccount()">Delete My Account Permanently</button>
+            </div>
+        </div>
+
+        <div class="card" id="authFormsCard">
+            <div class="card-header-maroon">
+                <h2 class="card-title">PUP Lost &amp; Found Account</h2>
+                <span style="font-size:0.8rem; color:var(--text-muted);">Choose User or Admin Role</span>
+            </div>
+
+            <div class="auth-tabs">
+                <button type="button" id="tabSignIn" class="auth-tab-btn active" onclick="switchAuthTab('signin')">Sign In</button>
+                <button type="button" id="tabSignUp" class="auth-tab-btn" onclick="switchAuthTab('signup')">Sign Up &amp; Terms</button>
+            </div>
+
+            <form id="signInForm" onsubmit="handleSignIn(event)">
+                <div class="form-group">
+                    <label class="form-label">Sign In As *</label>
+                    <div class="role-selector-grid">
+                        <label class="role-option">
+                            <input type="radio" name="loginRole" value="user" checked onchange="toggleAdminCodeField('login')" />
+                            <span>Iskolar User</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="loginRole" value="admin" onchange="toggleAdminCodeField('login')" />
+                            <span>System Admin</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="loginAdminCodeGroup" style="display:none;">
+                    <label class="form-label" for="loginAdminCode">Admin Passcode *</label>
+                    <input type="password" id="loginAdminCode" class="form-control" placeholder="Enter Admin Passcode" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="loginEmail">Email Address</label>
+                    <input type="email" id="loginEmail" class="form-control" required placeholder="juangdelacruz@iskolarngbayan.pup.edu.ph" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="form-control" required placeholder="Enter your password" />
+                </div>
+                <button type="submit" class="btn btn-maroon" style="width:100%;">Sign In</button>
+            </form>
+
+            <form id="signUpForm" style="display:none;" onsubmit="handleSignUp(event)">
+                <div class="form-group">
+                    <label class="form-label">Register Account Role *</label>
+                    <div class="role-selector-grid">
+                        <label class="role-option">
+                            <input type="radio" name="regRole" value="user" checked onchange="toggleAdminCodeField('reg')" />
+                            <span>Iskolar User</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="regRole" value="admin" onchange="toggleAdminCodeField('reg')" />
+                            <span>System Admin</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="regAdminCodeGroup" style="display:none;">
+                    <label class="form-label" for="regAdminCode">Admin Registration Passcode * </label>
+                    <input type="password" id="regAdminCode" class="form-control" placeholder="Enter Admin Passcode" />
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="regName">Full Name *</label>
+                        <input type="text" id="regName" class="form-control" required placeholder="e.g., Juan Dela Cruz" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="regEmail">Email Address *</label>
+                        <input type="email" id="regEmail" class="form-control" required placeholder="juandelacruz@pup.edu.ph" />
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="regContact">Preferred Contact (Phone / Messenger) *</label>
+                        <input type="text" id="regContact" class="form-control" required placeholder="e.g., 0917-000-0000 or FB link" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="regPassword">Create Password *</label>
+                        <input type="password" id="regPassword" class="form-control" required minlength="6" placeholder="At least 6 characters" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="regPPFile">Profile Picture (PP) — Upload Photo or Pick Default</label>
+                    <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+                        <img id="regPPPreview" class="pp-avatar" src="" alt="Selected PP" />
+                        <input type="file" id="regPPFile" class="form-control" style="max-width:290px;" accept="image/*" onchange="previewRegPP(event)" />
+                    </div>
+                    <div class="preset-avatars" id="presetAvatarsContainer"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Terms and Conditions</label>
+                    <div class="terms-box">
+                        <strong>BALIK-TO-LEGIT KEEPER — TERMS AND CONDITIONS</strong><br /><br />
+                        By creating an account, submitting a listing, or using <strong>Back-to-Legit Keeper</strong> (PUP Campus Lost &amp; Found Portal), you acknowledge and agree to the following terms:<br /><br />
+                        <strong>1. Purpose &amp; Campus Scope:</strong> This portal is intended strictly for reporting, searching, and coordinating the return of lost or found items within and around the Polytechnic University of the Philippines (PUP) campus. You agree to use the platform responsibly and in good faith.<br />
+                        <strong>2. Honest Reporting &amp; Ownership Verification:</strong> You agree to provide accurate and truthful information in all <em>Found</em> and <em>Lost</em> submissions and never make false ownership claims. For security, finders are advised to withhold certain unique details from public descriptions so claimants can properly verify ownership prior to turnover.<br />
+                        <strong>3. Admin Visibility, Approval &amp; Anonymous Posting:</strong> All submitted posts—including those posted using the <strong>Post Anonymously</strong> option (<em>Anonymous Iskolar</em>)—are visible to and reviewed by <strong>System Admins</strong> prior to publication on the public feed. While anonymous posts hide your identity from regular users on the feed, Admins retain access to submission and moderation records for verification, safety, and accountability.<br />
+                        <strong>4. Data Privacy &amp; Protection (Republic Act No. 10173):</strong> In accordance with the <strong>Philippine Data Privacy Act of 2012 (RA 10173)</strong>, personal information collected on this platform (such as your name, email address, contact details, profile picture, and meetup arrangements) is processed solely for account management, item verification, communication, and campus lost-and-found coordination. You agree not to publicly post sensitive personal data (such as full home addresses, passwords/PINs, or confidential ID numbers) in descriptions, comments, or uploaded photos.<br />
+                        <strong>5. Safe Campus Meetups:</strong> All item turnovers and meetups must take place in well-lit, public, and high-traffic campus areas during safe hours (such as the Main Building Guardhouse, Student Center, or Library Entrance). Bring a valid PUP ID when claiming or handing over items.<br />
+                        <strong>6. Moderation, Claiming &amp; Archiving:</strong> System Admins reserve the right to approve, reject, edit, or remove any post or account that violates these terms or is flagged for spam, fraud, or inappropriate content. Once an item is returned, Admins may mark it as <strong>Claimed</strong> and transfer the record—along with optional turnover proof photos—to the <strong>Archived</strong> section.<br />
+                        <strong>7. Limitation of Liability:</strong> Back-to-Legit Keeper and its Admins operate solely as a campus community board and moderation tool. They shall not be held liable for any disputes, missed meetups, loss, damage, or incidents occurring outside the platform between users.<br />
+                        <strong>8. Account Controls &amp; Policy Updates:</strong> You may update your display details or permanently delete your account through User Settings (subject to retained moderation/archive logs where necessary). These Terms and Conditions may be updated at any time, and continued use of the site constitutes acceptance of the revised terms.
+                    </div>
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="agreeTerms" required />
+                        <span>I have read and agree to the <strong>Terms and Conditions</strong> of BALIK "Back-to-Legit Keeper System". *</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-gold" style="width:100%;">Create Account &amp; Sign Up</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- PAGE 5: ADMIN DASHBOARD -->
+<section id="page-admin" class="page">
+    <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header-maroon">
+            <div>
+                <h2 class="card-title">Admin Dashboard — Approvals, Moderation &amp; Claiming</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Approve pending posts, mark claimed items to auto-archive them, review user flags, and manage users.</p>
+            </div>
+            <span class="status-badge badge-admin">Admin Access Active</span>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom:0;">
+            <div class="stat-box">
+                <div class="stat-number" id="adminStatPending">0</div>
+                <div class="stat-label">Pending Feed Approvals</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="adminStatPosts">0</div>
+                <div class="stat-label">Approved Active Posts</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="adminStatReports">0</div>
+                <div class="stat-label">Flagged / Reported Listings</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="adminStatUsers">0</div>
+                <div class="stat-label">Registered Accounts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header-maroon">
+            <h3 class="card-title">Posting in Feed Approval Queue</h3>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Item Title</th>
+                        <th>Submitted By</th>
+                        <th>Date</th>
+                        <th>Location</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminPendingTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header-maroon">
+            <h3 class="card-title">Active Approved Posts (Modify, Claim &amp; Archive, or Delete)</h3>
+            <input type="text" id="adminPostSearch" class="form-control" style="max-width:260px;" placeholder="Filter posts by title or poster..." oninput="renderAdminDashboard()" />
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Item Title</th>
+                        <th>Poster</th>
+                        <th>Date</th>
+                        <th>Material &amp; Color</th>
+                        <th>Location</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminPostsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header-maroon">
+            <h3 class="card-title">User Reports / Flagged Listings</h3>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Post Title</th>
+                        <th>Reason</th>
+                        <th>Details</th>
+                        <th>Reported By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminReportsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header-maroon">
+            <h3 class="card-title">Manage Users (Modify or Delete)</h3>
+            <input type="text" id="adminUserSearch" class="form-control" style="max-width:260px;" placeholder="Filter users by name or email..." oninput="renderAdminDashboard()" />
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Avatar</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Contact</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminUsersTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- PAGE 6: ARCHIVED TAB FOR CLAIMED / RETURNED ITEMS (ADMIN ONLY) -->
+<section id="page-archived" class="page">
+    <div class="card">
+        <div class="card-header-maroon">
+            <div>
+                <h2 class="card-title">Archived Tab — Claimed &amp; Returned Items (Admin Only)</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Items marked as claimed automatically move here. Upload or update proof photos anytime.</p>
+            </div>
+            <span class="status-badge badge-admin">Admin Archive</span>
+        </div>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Type of Item</th>
+                        <th>Item</th>
+                        <th>Status</th>
+                        <th>Found By</th>
+                        <th>Owner</th>
+                        <th>Claiming Date</th>
+                        <th>Proof of Pics Upload</th>
+                    </tr>
+                </thead>
+                <tbody id="archivedTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- PAGE 7: NOTIFICATIONS TAB -->
+<section id="page-notifications" class="page">
+    <div class="card">
+        <div class="card-header-maroon">
+            <div>
+                <h2 class="card-title">Notifications Center</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Updates for messages/comments, item reports/flags, and claiming/archiving activity.</p>
+            </div>
+            <div style="display:flex; gap:0.45rem;">
+                <button class="btn btn-outline-maroon btn-sm" onclick="markAllNotificationsRead()">Mark All Read</button>
+                <button class="btn btn-maroon btn-sm" onclick="clearNotifications()">Clear</button>
+            </div>
+        </div>
+        <div class="notif-list" id="notificationsContainer"></div>
+    </div>
+</section>
+
+<!-- Contact Poster & Meetup Arrangement Modal -->
+<div id="contactModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="contactModalTitle" class="card-title">Contact Poster &amp; Arrange Meetup</h3>
+            <button class="close-modal-btn" onclick="closeContactModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <div id="contactModalItemInfo" style="background:var(--bg-subtle); padding:0.75rem; border-radius:var(--radius-sm); margin-bottom:0.9rem; font-size:0.86rem;"></div>
+        <form id="meetupForm" onsubmit="handleSendMeetupRequest(event)">
+            <div class="form-group">
+                <label class="form-label" for="senderName">Your Name *</label>
+                <input type="text" id="senderName" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="senderContact">Your Contact Info (Email / Messenger / Mobile) *</label>
+                <input type="text" id="senderContact" class="form-control" required placeholder="How the poster can reply to you" />
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="meetupPlace">Where to Meet (Campus Spot) *</label>
+                    <input type="text" id="meetupPlace" class="form-control" required placeholder="e.g., Main Building Lobby, Lagoon" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="meetupDateTime">Proposed Meetup Date &amp; Time *</label>
+                    <input type="datetime-local" id="meetupDateTime" class="form-control" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="meetupMessage">Message / Verification Note *</label>
+                <textarea id="meetupMessage" class="form-textarea" required placeholder="Mention when/where you think you lost it or details that prove it's yours..."></textarea>
+            </div>
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="closeContactModal()">Cancel</button>
+                <button type="submit" class="btn btn-maroon">Send Message &amp; Meetup Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Report / Flag Listing Modal -->
+<div id="reportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="reportModalTitle" class="card-title">Report / Flag Listing</h3>
+            <button class="close-modal-btn" onclick="closeReportModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <p id="reportTargetTitle" style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.85rem;"></p>
+        <form onsubmit="handleSubmitReport(event)">
+            <input type="hidden" id="reportPostId" />
+            <div class="form-group">
+                <label class="form-label" for="reportReason">Reason for Flagging *</label>
+                <select id="reportReason" class="form-select" required>
+                    <option value="Spam">Spam / Irrelevant Post</option>
+                    <option value="Fake Post">Fake or Misleading Listing</option>
+                    <option value="Inappropriate Image">Inappropriate or Offensive Image</option>
+                    <option value="Suspicious Claimant">Suspicious Claimant / Scam Attempt</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reportDetails">Additional Details *</label>
+                <textarea id="reportDetails" class="form-textarea" required placeholder="Explain why you are flagging this listing..."></textarea>
+            </div>
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="closeReportModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger">Submit Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Admin Mark as Claimed & Archive Modal -->
+<div id="claimArchiveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="claimArchiveModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="claimArchiveModalTitle" class="card-title">Mark Item as Claimed &amp; Move to Archive</h3>
+            <button class="close-modal-btn" onclick="closeClaimArchiveModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <form onsubmit="handleConfirmClaimArchive(event)">
+            <input type="hidden" id="claimPostId" />
+            <div class="form-group">
+                <label class="form-label" for="claimOwnerName">Verified Owner Name *</label>
+                <input type="text" id="claimOwnerName" class="form-control" required placeholder="e.g., Juan Dela Cruz" />
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="claimStatusSelect">Claim Status *</label>
+                    <select id="claimStatusSelect" class="form-select">
+                        <option value="Claimed">Claimed</option>
+                        <option value="Not Claimed">Not Claimed</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="claimDateInput">Claiming Date *</label>
+                    <input type="date" id="claimDateInput" class="form-control" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="claimProofFile">Proof of Turnover / Claim Photo (Optional)</label>
+                <input type="file" id="claimProofFile" class="form-control" accept="image/*" onchange="previewClaimProof(event)" />
+                <img id="claimProofPreview" src="" alt="Proof preview" style="display:none; max-height:180px; margin-top:0.6rem; border-radius:8px; border:1px solid var(--border-light);" />
+            </div>
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="closeClaimArchiveModal()">Cancel</button>
+                <button type="submit" class="btn btn-success">Confirm &amp; Archive</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Admin Edit Post Modal -->
+<div id="editPostModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editPostModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="editPostModalTitle" class="card-title">Admin: Modify Post</h3>
+            <button class="close-modal-btn" onclick="closeEditPostModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <form onsubmit="handleAdminSavePost(event)">
+            <input type="hidden" id="editPostId" />
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="editPostType">Post Type</label>
+                    <select id="editPostType" class="form-select">
+                        <option value="found">Found Item</option>
+                        <option value="lost">Asked / Lost Item</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editPostDate">Date</label>
+                    <input type="date" id="editPostDate" class="form-control" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editPostTitle">Item Title *</label>
+                <input type="text" id="editPostTitle" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editPostWhere">Where Found / Last Seen *</label>
+                <input type="text" id="editPostWhere" class="form-control" required />
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="editPostMaterial">Material</label>
+                    <select id="editPostMaterial" class="form-select">
+                        <option value="Metal / Aluminum">Metal / Aluminum</option>
+                        <option value="Fabric / Cloth">Fabric / Cloth</option>
+                        <option value="Plastic / Acrylic">Plastic / Acrylic</option>
+                        <option value="Leather / Faux Leather">Leather / Faux Leather</option>
+                        <option value="Paper / Card / ID">Paper / Card / ID</option>
+                        <option value="Glass / Electronic">Glass / Electronic</option>
+                        <option value="Rubber / Silicone">Rubber / Silicone</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editPostColor">Color</label>
+                    <select id="editPostColor" class="form-select">
+                        <option value="Maroon">Maroon</option>
+                        <option value="Gold / Yellow">Gold / Yellow</option>
+                        <option value="Black">Black</option>
+                        <option value="White">White</option>
+                        <option value="Blue / Navy">Blue / Navy</option>
+                        <option value="Red">Red</option>
+                        <option value="Green">Green</option>
+                        <option value="Brown / Tan">Brown / Tan</option>
+                        <option value="Gray / Silver">Gray / Silver</option>
+                        <option value="Multicolor">Multicolor</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editPostMeetup">Meetup Spot *</label>
+                <input type="text" id="editPostMeetup" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editPostDesc">Description *</label>
+                <textarea id="editPostDesc" class="form-textarea" required></textarea>
+            </div>
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="closeEditPostModal()">Cancel</button>
+                <button type="submit" class="btn btn-gold">Save Post Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Admin Edit User Modal -->
+<div id="editUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editUserModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="editUserModalTitle" class="card-title">Admin: Modify User Account</h3>
+            <button class="close-modal-btn" onclick="closeEditUserModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <form onsubmit="handleAdminSaveUser(event)">
+            <input type="hidden" id="editUserOriginalEmail" />
+            <div class="form-group">
+                <label class="form-label" for="editUserName">Full Name *</label>
+                <input type="text" id="editUserName" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editUserEmail">Email Address *</label>
+                <input type="email" id="editUserEmail" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editUserContact">Preferred Contact *</label>
+                <input type="text" id="editUserContact" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editUserRole">Account Role *</label>
+                <select id="editUserRole" class="form-select">
+                    <option value="user">Iskolar User</option>
+                    <option value="admin">System Admin</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline-maroon" onclick="closeEditUserModal()">Cancel</button>
+                <button type="submit" class="btn btn-gold">Save User Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Proof Photo Lightbox Modal -->
+<div id="proofViewerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="proofViewerTitle">
+    <div class="modal-card" style="text-align:center;">
+        <div class="modal-header">
+            <h3 id="proofViewerTitle" class="card-title">Claim Proof Photo</h3>
+            <button class="close-modal-btn" onclick="closeProofViewerModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <img id="proofViewerImg" src="" alt="Proof of claim" style="max-width:100%; max-height:65vh; border-radius:8px; border:1px solid var(--border-light);" />
+    </div>
+</div>

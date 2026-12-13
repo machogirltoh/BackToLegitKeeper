@@ -873,3 +873,18 @@
         <img id="proofViewerImg" src="" alt="Proof of claim" style="max-width:100%; max-height:65vh; border-radius:8px; border:1px solid var(--border-light);" />
     </div>
 </div>
+
+<!-- Admin Action Confirmation Modal -->
+<div id="adminConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle">
+    <div class="modal-card admin-confirm-card">
+        <div class="modal-header">
+            <h3 id="adminConfirmTitle" class="card-title">Confirm Admin Action</h3>
+            <button type="button" class="close-modal-btn" onclick="closeAdminConfirmModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <p id="adminConfirmMessage" class="admin-confirm-message"></p>
+        <div class="admin-confirm-actions">
+            <button type="button" class="btn btn-outline-maroon" onclick="closeAdminConfirmModal()">Cancel</button>
+            <button type="button" id="adminConfirmProceedBtn" class="btn btn-maroon" onclick="executePendingAdminAction()">Confirm</button>
+        </div>
+    </div>
+</div>

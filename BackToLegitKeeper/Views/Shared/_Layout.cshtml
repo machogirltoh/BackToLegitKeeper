@@ -27,10 +27,24 @@
             </a>
 
             <div class="navbar-right-controls">
-                <button type="button" class="header-profile-btn nav-btn" data-page="auth" onclick="navigateTo('auth')" id="navAuthBtn" title="Log In or Sign Up">
-                    <img id="navUserAvatar" class="nav-user-pill" src="" alt="Profile Picture" style="display:none;" />
-                    <span id="navAuthLabel">Log In / Sign Up</span>
+
+                <button type="button"
+                        class="header-profile-btn nav-btn"
+                        data-page="auth"
+                        onclick="navigateTo('auth')"
+                        id="navAuthBtn"
+                        title="My Profile &amp; Settings"
+                        style="display:none;">
+
+                    <img id="navUserAvatar"
+                         class="nav-user-pill"
+                         src=""
+                         alt="Profile Picture"
+                         style="display:none;" />
+
+                    <span id="navAuthLabel">My Profile</span>
                 </button>
+                
 
                 <button type="button" class="nav-toggle-btn" id="navToggleBtn" onclick="toggleRightDrawer()" title="Open menu" aria-label="Open menu" aria-expanded="false" aria-controls="rightDrawer">&#9776;</button>
             </div>
@@ -66,7 +80,13 @@
                 <span class="nav-btn-left">Notifications</span>
                 <span class="notif-badge" id="notifUnreadCount">0</span>
             </button>
+            <button class="nav-btn" data-page="auth" onclick="navigateTo('auth'); closeRightDrawer();" id="drawerAuthBtn">
+                <span class="nav-btn-left">Sign In / Sign Up</span>
+            </button>
         </nav>
+
+
+
     </aside>
 
     <main class="main-container">

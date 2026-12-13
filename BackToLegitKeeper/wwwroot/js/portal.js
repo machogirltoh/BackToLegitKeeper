@@ -680,6 +680,9 @@ function setPostMode(mode) {
     const dateLabel = document.getElementById("postDateLabel");
     const whereLabel = document.getElementById("postWhereLabel");
     const submitBtn = document.getElementById("submitPostBtn");
+    const contactLabel = document.getElementById("postContactLabel");
+    const contactInput = document.getElementById("postContact");
+
 
     if (mode === "found") {
         foundBtn.classList.add("active-found");
@@ -687,29 +690,41 @@ function setPostMode(mode) {
         dateLabel.textContent = "Date Found *";
         whereLabel.textContent = "Where Was the Item Found? (Specific Campus Location) *";
         submitBtn.textContent = "Submit Found Item for Approval";
+        contactLabel.textContent =
+            "Contact Info (Phone Number or @ Handle / Email)";
+
+        contactInput.required = false;
+        contactInput.placeholder =
+            "Optional if posting anonymously (e.g., 0917-000-0000 or iskolar@pup.edu.ph)";
+
     } else {
         lostBtn.classList.add("active-lost");
         foundBtn.classList.remove("active-found");
         dateLabel.textContent = "Date Lost / Last Seen *";
         whereLabel.textContent = "Where Was the Item Last Seen? (Specific Campus Location) *";
         submitBtn.textContent = "Submit Lost Item Request for Approval";
+        contactLabel.textContent =
+            "Contact Info (Phone Number or @ Handle / Email) *";
+
+        contactInput.required = true;
+        contactInput.placeholder =
+            "e.g., 0917-000-0000 or iskolar@pup.edu.ph";
     }
 }
 
 function updatePostFormUserContext() {
     const badge = document.getElementById("postingAsBadge");
-    const contactInput = document.getElementById("postContact");
+
     if (!badge) return;
 
     if (currentUser) {
-        badge.textContent = `Posting as ${currentUser.name} (${currentUser.role === "admin" ? "Admin" : "User"})`;
-        if (contactInput && !contactInput.value) {
-            contactInput.value = currentUser.contact || currentUser.email;
-        }
+        badge.textContent =
+            `Posting as ${currentUser.name} (${currentUser.role === "admin" ? "Admin" : "User"})`;
     } else {
         badge.textContent = "Posting as Guest Iskolar";
     }
 }
+
 
 function previewItemPhoto(event) {
     const file = event.target.files[0];
@@ -737,6 +752,16 @@ function handleCreatePost(event) {
     const material = document.getElementById("postMaterial").value;
     const color = document.getElementById("postColor").value;
     const contact = document.getElementById("postContact").value.trim();
+    if (currentPostMode === "lost" && !contact) {
+        showToast("Please provide your contact info when asking for a lost item.");
+
+        document.getElementById("postContact").focus();
+        return;
+    }
+
+    const finalContact =
+        contact || "In-App Comments / Meetup Only";
+
     const meetupSpot = document.getElementById("postMeetupSpot").value.trim();
     const description = document.getElementById("postDesc").value.trim();
     const isAnonymous = document.getElementById("postAnonymous").checked;
@@ -753,7 +778,7 @@ function handleCreatePost(event) {
         whereFound,
         material,
         color,
-        contact,
+        contact: finalContact,
         meetupSpot,
         photo: uploadedPostPhotoData || "",
         description,

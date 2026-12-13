@@ -35,25 +35,70 @@
             <div class="card-header-maroon">
                 <h2 class="card-title">How It Works</h2>
             </div>
-            <p style="font-size:0.9rem; color:var(--text-muted);">
-                <strong>1. Admin Approval &amp; Scroll Feed:</strong> Submitted posts go through admin approval before appearing in the feed, where you can sort by date and filter by material or color.<br />
-                <strong>2. Anonymous Posting &amp; Flagging:</strong> Choose to post anonymously or report suspicious/inappropriate listings for admin review.<br />
-                <strong>3. Claiming &amp; Archive:</strong> Once an item is returned and marked claimed by an admin, it automatically moves to the Archived section.
+
+            <!-- Barrier -->
+            <p class="how-it-works-scroll"
+               style="font-size:0.9rem; color:var(--text-muted);">
+
+                <strong>1.) Viewing:</strong>
+                Users can browse the Balik system without logging in;
+                however, creating an account is required to post
+                listings or leave comments.<br />
+
+                <strong>2.) Posting:</strong>
+                Users may submit reports regarding either lost or
+                found items.<br />
+
+                <strong>3.) Blurring:</strong>
+                Upon submission, uploaded images are automatically
+                blurred to conceal sensitive details of the item,
+                preventing unauthorized individuals from falsely
+                claiming ownership.<br />
+
+                <strong>4.) Anonymous Posting &amp; Flagging:</strong>
+                Choose to post anonymously or report suspicious or
+                inappropriate listings for admin review.<br />
+
+                <strong>5.) Admin Approval &amp; Scroll Feed:</strong>
+                Submitted posts go through admin approval before
+                appearing in the feed, where you can sort by date
+                and filter by material or color.<br />
+
+                <strong>6.) Communication:</strong>
+                Once approved by an administrator, the post appears
+                in the public feed, allowing users to comment and
+                coordinate a designated meeting location.<br />
+
+                <strong>7.) Claiming &amp; Archive:</strong>
+                Once an item is returned and marked claimed by an
+                admin, it automatically moves to the Archived section.
             </p>
+            <!-- Barrier -->
+           
         </div>
         <div class="card">
             <div class="card-header-maroon">
                 <h2 class="card-title">Why We Created This System</h2>
             </div>
+
+            <!-- Barrier -->
+            
             <p style="font-size:0.9rem; color:var(--text-muted);">
-                Developed as a project for Applications Development and Emerging Technologies,
-                BALIK or Back-to-Legit Keeper was created to provide the PUP community with a
-                centralized, organized, and accessible platform for reporting and recovering
-                misplaced belongings on campus. Instead of relying on scattered social media
-                posts that easily get buried, this system helps Iskolars quickly search filtered
-                listings, connect safely with finders or owners, and reunite with their lost items
-                more efficiently. Mula sa'yo, para sa bayan.
+                Developed as a project for Applications Development
+                and Emerging Technologies, BALIK or Back-to-Legit
+                Keeper was created to provide the PUP Sta. Mesa
+                community with a centralized, organized, and
+                accessible platform for reporting and recovering
+				misplaced belongings on campus. Instead of relying on 
+                scattered social media posts that easily get buried, 
+                this system helps anyone quickly search filtered listings, 
+                connect safely with finders or owners, and reunite with their lostitems more efficiently. 
+                Mula sa'yo, para sa bayan.
+                
             </p>
+
+            <!-- Barrier -->
+
         </div>
     </div>
 </section>
@@ -208,9 +253,14 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label" for="postContact">Contact Info (Email, Messenger, or Mobile) *</label>
-                    <input type="text" id="postContact" class="form-control" required placeholder="e.g., iskolar@pup.edu.ph or m.me/username" />
-                </div>
+
+
+                    <label class="form-label" id="postContactLabel" for="postContact">
+                        Contact Info (Phone Number or @@ Handle / Email) </label>
+                    <input type="text" id="postContact" class="form-control" placeholder="Optional if posting anonymously (e.g., 0917-000-0000 or iskolar@pup.edu.ph)" />
+
+
+               </div>
                 <div class="form-group">
                     <label class="form-label" for="postMeetupSpot">Preferred Meetup Place on Campus *</label>
                     <input type="text" id="postMeetupSpot" class="form-control" required placeholder="e.g., PUP Main Lobby, Charlie del Rosario Hall, Student Center" />

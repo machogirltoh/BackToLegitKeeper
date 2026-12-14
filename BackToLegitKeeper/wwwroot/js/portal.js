@@ -575,6 +575,11 @@ function handleSignUp(event) {
         showToast("Please agree to the Terms and Conditions first.");
         return;
     }
+    if (!isValidContactDetail(contact, false)) {
+        showToast("Please enter a valid phone number, email (@), @handle, or Messenger link.");
+        document.getElementById("regContact").focus();
+        return;
+    }
 
     if (regRole === "admin" && adminCode !== ADMIN_PASSCODE) {
         showToast("Invalid Admin Registration Passcode.");
@@ -648,6 +653,12 @@ function handleUpdateUserDetails(event) {
     const newName = document.getElementById("settingsNameInput").value.trim();
     const newContact = document.getElementById("settingsContactInput").value.trim();
     if (!newName || !newContact) return;
+
+    if (!isValidContactDetail(newContact, false)) {
+        showToast("Please enter a valid phone number, email (@), @handle, or Messenger link.");
+        document.getElementById("settingsContactInput").focus();
+        return;
+    }
 
     currentUser.name = newName;
     currentUser.contact = newContact;
@@ -781,7 +792,34 @@ function previewItemPhoto(event) {
     reader.readAsDataURL(file);
 }
 
-function handleCreatePost(event) {
+function isValidContactDetail(value, allowEmptyOrFallback = false) {
+    const trimmed = (value || "").trim();
+    const fallback = "In-App Comments / Meetup Only";
+
+    if (!trimmed) return allowEmptyOrFallback;
+    if (allowEmptyOrFallback && trimmed.toLowerCase() === fallback.toLowerCase()) return true;
+
+    if (trimmed.includes("@") && !trimmed.startsWith("@")) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+    }
+
+    const digitsOnly = trimmed.replace(/[\s\-\(\)\+]/g, "");
+    if (/^[\d\s\-\(\)\+]+$/.test(trimmed) && digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+        return true;
+    }
+
+    if (/^@[A-Za-z0-9._]{2,}$/.test(trimmed) ||
+        /^(https?:\/\/)?(www\.)?(m\.me|fb\.com|facebook\.com|t\.me)\/[^\s]+$/i.test(trimmed) ||
+        trimmed.toLowerCase() === "pup admin office") {
+        return true;
+    }
+
+    return false;
+}
+
+
+
+    async function handleCreatePost(event) {
     event.preventDefault();
 
     const title = document.getElementById("postTitle").value.trim();
@@ -790,12 +828,18 @@ function handleCreatePost(event) {
     const material = document.getElementById("postMaterial").value;
     const color = document.getElementById("postColor").value;
     const contact = document.getElementById("postContact").value.trim();
-    if (currentPostMode === "lost" && !contact) {
-        showToast("Please provide your contact info when asking for a lost item.");
 
+    const allowFallback = currentPostMode === "found";
+    if (!isValidContactDetail(contact, allowFallback)) {
+        showToast(
+            currentPostMode === "lost"
+                ? "Please enter a valid phone number, email (@), @handle, or Messenger link for your lost item request."
+                : "Please enter a valid phone number, email (@), @handle, or Messenger link—or leave contact blank for found items."
+        );
         document.getElementById("postContact").focus();
         return;
     }
+
 
     const finalContact =
         contact || "In-App Comments / Meetup Only";
@@ -827,6 +871,22 @@ function handleCreatePost(event) {
         approvalStatus: "pending",
         comments: []
     };
+
+        try {
+            const res = await fetch("/Portal/ValidatePost", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newPost)
+            });
+            const result = await res.json();
+            if (!res.ok || !result.ok) {
+                showToast(result.message || "Post validation failed.");
+                return;
+            }
+        } catch {
+            // Fallback if offline: client-side isValidContactDetail already validated
+        }
+
 
     posts.unshift(newPost);
     addNotification("approval", "New Post Pending Approval", `"${title}" was submitted for admin approval.`);
@@ -1561,9 +1621,20 @@ function deleteUserByEmail(email) {
     renderAdminDashboard();
     showToast("User account deleted.");
 }
-
 function renderNotificationsPage() {
+    const loggedInBox = document.getElementById("notificationsLoggedInView");
+    const guestBox = document.getElementById("notificationsGuestView");
     const container = document.getElementById("notificationsContainer");
+
+    if (!currentUser) {
+        if (loggedInBox) loggedInBox.style.display = "none";
+        if (guestBox) guestBox.style.display = "block";
+        if (container) container.innerHTML = "";
+        return;
+    }
+
+    if (loggedInBox) loggedInBox.style.display = "block";
+    if (guestBox) guestBox.style.display = "none";
     if (!container) return;
 
     if (notifications.length === 0) {
@@ -1572,17 +1643,65 @@ function renderNotificationsPage() {
     }
 
     container.innerHTML = notifications.map(n => `
-    <div class="notif-item ${n.read ? "" : "unread"}">
-      <div>
-        <span class="notif-type-tag">${escapeHtml(n.type)}</span>
-        <div style="font-weight:800; color:var(--pup-maroon-dark);">${escapeHtml(n.title)}</div>
-        <div style="font-size:0.86rem;">${escapeHtml(n.message)}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">${escapeHtml(n.createdAt)}</div>
+      <div class="notif-item ${n.read ? "" : "unread"}" style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; padding:0.75rem 0.9rem; border-bottom:1px solid var(--border-soft, #e5e7eb);">
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.title || "Notification")}</div>
+          <div style="font-size:0.84rem; color:var(--text-muted); margin-top:0.15rem;">${escapeHtml(n.message || "")}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${escapeHtml(n.createdAt || "")}</div>
+        </div>
+        <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+          ${!n.read
+            ? `<button class="btn btn-outline-maroon btn-sm" onclick="markNotificationRead('${escapeHtml(n.id)}')">Mark Read</button>`
+            : `<span style="font-size:0.76rem; color:var(--text-muted); padding:0.2rem 0.4rem;">Read</span>`}
+        </div>
       </div>
-      ${!n.read ? `<button class="btn btn-outline-maroon btn-sm" onclick="markNotificationRead('${escapeHtml(n.id)}')">Mark Read</button>` : ""}
-    </div>
-  `).join("");
+    `).join("");
 }
+
+function addNotification(type, title, message) {
+    const nowStr = new Date().toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+    });
+
+    notifications.unshift({
+        id: "notif-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        type: type || "info",
+        title: title || "Update",
+        message: message || "",
+        createdAt: nowStr,
+        read: false
+    });
+
+    updateBadges();
+}
+
+function updateBadges() {
+    const pendingCount = posts.filter(p => p.approvalStatus === "pending").length;
+    const unreadCount = currentUser ? notifications.filter(n => !n.read).length : 0;
+
+    const adminBadge = document.getElementById("adminPendingBadge");
+    const notifBadge = document.getElementById("notifUnreadCount");
+    if (adminBadge) adminBadge.textContent = String(pendingCount);
+    if (notifBadge) {
+        notifBadge.textContent = String(unreadCount);
+        notifBadge.style.display = unreadCount > 0 ? "" : "none";
+    }
+
+    const statPending = document.getElementById("adminStatPending");
+    const statPosts = document.getElementById("adminStatPosts");
+    const statReports = document.getElementById("adminStatReports");
+    const statUsers = document.getElementById("adminStatUsers");
+
+    if (statPending) statPending.textContent = String(pendingCount);
+    if (statPosts) statPosts.textContent = String(posts.filter(p => p.approvalStatus === "approved").length);
+    if (statReports) statReports.textContent = String(reports.length);
+    if (statUsers) statUsers.textContent = String(users.length);
+}
+
+
 
 function markNotificationRead(id) {
     const n = notifications.find(item => item.id === id);
@@ -1605,14 +1724,15 @@ function clearNotifications() {
     updateBadges();
     renderNotificationsPage();
 }
-
 function refreshAllViews() {
     renderFeed();
     renderAuthSection();
+    if (currentUser) {
+        renderNotificationsPage();
+    }
     if (isAdmin()) {
         renderAdminDashboard();
         renderArchivedPage();
-        renderNotificationsPage();
     }
 }
 

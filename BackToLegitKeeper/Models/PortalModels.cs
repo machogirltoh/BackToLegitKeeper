@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace BackToLegitKeeper.Models;
 
@@ -108,4 +109,43 @@ public class PortalStateSnapshot
 
     [JsonPropertyName("currentUserEmail")]
     public string? CurrentUserEmail { get; set; }
+}
+
+public static class ContactValidationHelper
+{
+    public const string DefaultFoundFallback = "In-App Comments / Meetup Only";
+
+    public static bool IsValidContactDetail(string? value, bool allowEmptyOrFallback = false)
+    {
+        var trimmed = value?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrEmpty(trimmed))
+            return allowEmptyOrFallback;
+
+        if (allowEmptyOrFallback && string.Equals(trimmed, DefaultFoundFallback, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // 1. Valid email address containing '@'
+        if (trimmed.Contains('@') && !trimmed.StartsWith('@'))
+        {
+            return Regex.IsMatch(trimmed, @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$");
+        }
+
+        // 2. Valid phone number (7-15 digits with optional +, spaces, dashes, parentheses)
+        var digitsOnly = Regex.Replace(trimmed, @"[\s\-\(\)\+]", "");
+        if (Regex.IsMatch(trimmed, @"^[\d\s\-\(\)\+]+$") && digitsOnly.Length >= 7 && digitsOnly.Length <= 15)
+        {
+            return true;
+        }
+
+        // 3. Project-supported handles / Messenger links / campus office contacts
+        if (Regex.IsMatch(trimmed, @"^@[A-Za-z0-9._]{2,}$") ||
+            Regex.IsMatch(trimmed, @"^(https?:\/\/)?(www\.)?(m\.me|fb\.com|facebook\.com|t\.me)\/[^\s]+$", RegexOptions.IgnoreCase) ||
+            string.Equals(trimmed, "PUP Admin Office", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
+    }
 }

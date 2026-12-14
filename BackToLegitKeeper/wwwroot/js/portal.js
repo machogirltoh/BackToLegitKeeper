@@ -195,6 +195,9 @@ let uploadedPostPhotoData = "";
 let selectedRegAvatar = PRESET_AVATARS[0].url;
 let uploadedClaimProofData = "";
 let activeContactPost = null;
+let pendingAdminAction = null;
+let pendingAdminTargetId = null;
+let pendingAdminSecondaryId = null;
 
 function readLocal(key, fallback) {
     try {
@@ -401,6 +404,7 @@ function updateBadges() {
     if (statUsers) statUsers.textContent = String(users.length);
 }
 
+
 function updateAuthUI() {
     const navAuthLabel = document.getElementById("navAuthLabel");
     const navAuthBtn = document.getElementById("navAuthBtn");
@@ -409,29 +413,63 @@ function updateAuthUI() {
     const navArchivedBtn = document.getElementById("navArchivedBtn");
     const navNotifBtn = document.getElementById("navNotifBtn");
     const feedPP = document.getElementById("feedCurrentUserPP");
+    const drawerAuthBtn = document.getElementById("drawerAuthBtn");
 
     if (currentUser) {
-        navAuthLabel.textContent = currentUser.name;
+        if (drawerAuthBtn) drawerAuthBtn.style.display = "none";
+        navAuthBtn.style.display = "inline-flex";
+        navAuthLabel.textContent = "My Profile";
+
         navAuthBtn.classList.add("has-user");
-        navUserAvatar.src = currentUser.avatar || PRESET_AVATARS[0].url;
+
+        navUserAvatar.src =
+            currentUser.avatar || PRESET_AVATARS[0].url;
+
         navUserAvatar.style.display = "inline-block";
-        if (feedPP) feedPP.src = currentUser.avatar || PRESET_AVATARS[0].url;
+
+        if (feedPP) {
+            feedPP.src =
+                currentUser.avatar || PRESET_AVATARS[0].url;
+        }
     } else {
-        navAuthLabel.textContent = "Log In / Sign Up";
+        if (drawerAuthBtn) drawerAuthBtn.style.display = "flex";
+        navAuthBtn.style.display = "none";
         navAuthBtn.classList.remove("has-user");
+
         navUserAvatar.style.display = "none";
         navUserAvatar.src = "";
-        if (feedPP) feedPP.src = PRESET_AVATARS[0].url;
+
+        if (feedPP) {
+            feedPP.src = PRESET_AVATARS[0].url;
+        }
     }
 
     const adminVisible = isAdmin();
-    if (navAdminBtn) navAdminBtn.style.display = adminVisible ? "flex" : "none";
-    if (navArchivedBtn) navArchivedBtn.style.display = adminVisible ? "flex" : "none";
-    if (navNotifBtn) navNotifBtn.style.display = adminVisible ? "flex" : "none";
+
+    if (navAdminBtn) {
+        navAdminBtn.style.display =
+            adminVisible ? "flex" : "none";
+    }
+
+    if (navArchivedBtn) {
+        navArchivedBtn.style.display =
+            adminVisible ? "flex" : "none";
+    }
+
+    if (navNotifBtn) {
+        navNotifBtn.style.display =
+            currentUser ? "flex" : "none";
+    }
 
     updateBadges();
     updatePostFormUserContext();
 }
+
+
+
+
+
+
 
 function toggleAdminCodeField(prefix) {
     const radioName = prefix === "login" ? "loginRole" : "regRole";
@@ -537,6 +575,11 @@ function handleSignUp(event) {
         showToast("Please agree to the Terms and Conditions first.");
         return;
     }
+    if (!isValidContactDetail(contact, false)) {
+        showToast("Please enter a valid phone number, email (@), @handle, or Messenger link.");
+        document.getElementById("regContact").focus();
+        return;
+    }
 
     if (regRole === "admin" && adminCode !== ADMIN_PASSCODE) {
         showToast("Invalid Admin Registration Passcode.");
@@ -611,6 +654,12 @@ function handleUpdateUserDetails(event) {
     const newContact = document.getElementById("settingsContactInput").value.trim();
     if (!newName || !newContact) return;
 
+    if (!isValidContactDetail(newContact, false)) {
+        showToast("Please enter a valid phone number, email (@), @handle, or Messenger link.");
+        document.getElementById("settingsContactInput").focus();
+        return;
+    }
+
     currentUser.name = newName;
     currentUser.contact = newContact;
 
@@ -680,6 +729,9 @@ function setPostMode(mode) {
     const dateLabel = document.getElementById("postDateLabel");
     const whereLabel = document.getElementById("postWhereLabel");
     const submitBtn = document.getElementById("submitPostBtn");
+    const contactLabel = document.getElementById("postContactLabel");
+    const contactInput = document.getElementById("postContact");
+
 
     if (mode === "found") {
         foundBtn.classList.add("active-found");
@@ -687,29 +739,41 @@ function setPostMode(mode) {
         dateLabel.textContent = "Date Found *";
         whereLabel.textContent = "Where Was the Item Found? (Specific Campus Location) *";
         submitBtn.textContent = "Submit Found Item for Approval";
+        contactLabel.textContent =
+            "Contact Info (Phone Number or @ Handle / Email)";
+
+        contactInput.required = false;
+        contactInput.placeholder =
+            "Optional if posting anonymously (e.g., 0917-000-0000 or iskolar@pup.edu.ph)";
+
     } else {
         lostBtn.classList.add("active-lost");
         foundBtn.classList.remove("active-found");
         dateLabel.textContent = "Date Lost / Last Seen *";
         whereLabel.textContent = "Where Was the Item Last Seen? (Specific Campus Location) *";
         submitBtn.textContent = "Submit Lost Item Request for Approval";
+        contactLabel.textContent =
+            "Contact Info (Phone Number or @ Handle / Email) *";
+
+        contactInput.required = true;
+        contactInput.placeholder =
+            "e.g., 0917-000-0000 or iskolar@pup.edu.ph";
     }
 }
 
 function updatePostFormUserContext() {
     const badge = document.getElementById("postingAsBadge");
-    const contactInput = document.getElementById("postContact");
+
     if (!badge) return;
 
     if (currentUser) {
-        badge.textContent = `Posting as ${currentUser.name} (${currentUser.role === "admin" ? "Admin" : "User"})`;
-        if (contactInput && !contactInput.value) {
-            contactInput.value = currentUser.contact || currentUser.email;
-        }
+        badge.textContent =
+            `Posting as ${currentUser.name} (${currentUser.role === "admin" ? "Admin" : "User"})`;
     } else {
         badge.textContent = "Posting as Guest Iskolar";
     }
 }
+
 
 function previewItemPhoto(event) {
     const file = event.target.files[0];
@@ -728,7 +792,34 @@ function previewItemPhoto(event) {
     reader.readAsDataURL(file);
 }
 
-function handleCreatePost(event) {
+function isValidContactDetail(value, allowEmptyOrFallback = false) {
+    const trimmed = (value || "").trim();
+    const fallback = "In-App Comments / Meetup Only";
+
+    if (!trimmed) return allowEmptyOrFallback;
+    if (allowEmptyOrFallback && trimmed.toLowerCase() === fallback.toLowerCase()) return true;
+
+    if (trimmed.includes("@") && !trimmed.startsWith("@")) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+    }
+
+    const digitsOnly = trimmed.replace(/[\s\-\(\)\+]/g, "");
+    if (/^[\d\s\-\(\)\+]+$/.test(trimmed) && digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+        return true;
+    }
+
+    if (/^@[A-Za-z0-9._]{2,}$/.test(trimmed) ||
+        /^(https?:\/\/)?(www\.)?(m\.me|fb\.com|facebook\.com|t\.me)\/[^\s]+$/i.test(trimmed) ||
+        trimmed.toLowerCase() === "pup admin office") {
+        return true;
+    }
+
+    return false;
+}
+
+
+
+    async function handleCreatePost(event) {
     event.preventDefault();
 
     const title = document.getElementById("postTitle").value.trim();
@@ -737,6 +828,22 @@ function handleCreatePost(event) {
     const material = document.getElementById("postMaterial").value;
     const color = document.getElementById("postColor").value;
     const contact = document.getElementById("postContact").value.trim();
+
+    const allowFallback = currentPostMode === "found";
+    if (!isValidContactDetail(contact, allowFallback)) {
+        showToast(
+            currentPostMode === "lost"
+                ? "Please enter a valid phone number, email (@), @handle, or Messenger link for your lost item request."
+                : "Please enter a valid phone number, email (@), @handle, or Messenger link—or leave contact blank for found items."
+        );
+        document.getElementById("postContact").focus();
+        return;
+    }
+
+
+    const finalContact =
+        contact || "In-App Comments / Meetup Only";
+
     const meetupSpot = document.getElementById("postMeetupSpot").value.trim();
     const description = document.getElementById("postDesc").value.trim();
     const isAnonymous = document.getElementById("postAnonymous").checked;
@@ -753,7 +860,7 @@ function handleCreatePost(event) {
         whereFound,
         material,
         color,
-        contact,
+        contact: finalContact,
         meetupSpot,
         photo: uploadedPostPhotoData || "",
         description,
@@ -764,6 +871,22 @@ function handleCreatePost(event) {
         approvalStatus: "pending",
         comments: []
     };
+
+        try {
+            const res = await fetch("/Portal/ValidatePost", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newPost)
+            });
+            const result = await res.json();
+            if (!res.ok || !result.ok) {
+                showToast(result.message || "Post validation failed.");
+                return;
+            }
+        } catch {
+            // Fallback if offline: client-side isValidContactDetail already validated
+        }
+
 
     posts.unshift(newPost);
     addNotification("approval", "New Post Pending Approval", `"${title}" was submitted for admin approval.`);
@@ -879,7 +1002,8 @@ function renderFeed() {
           ${isAdmin() ? `
             <button class="btn btn-success btn-sm" onclick="openClaimArchiveModal('${escapeHtml(post.id)}')">Mark Claimed &amp; Archive</button>
             <button class="btn btn-outline-maroon btn-sm" onclick="openEditPostModal('${escapeHtml(post.id)}')">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deletePostById('${escapeHtml(post.id)}')">Delete</button>
+
+            <button class="btn btn-danger btn-sm" onclick="openAdminConfirmModal('delete', '${escapeHtml(post.id)}')">Delete</button>
           ` : ""}
         </div>
 
@@ -1006,6 +1130,7 @@ function handleSubmitReport(event) {
     showToast("Report submitted to System Admin.");
 }
 
+
 function renderAdminDashboard() {
     if (!isAdmin()) return;
     updateBadges();
@@ -1024,8 +1149,8 @@ function renderAdminDashboard() {
           <td>${escapeHtml(p.whereFound)}</td>
           <td>
             <div class="admin-actions-cell">
-              <button class="btn btn-success btn-sm" onclick="approvePost('${escapeHtml(p.id)}')">Approve</button>
-              <button class="btn btn-danger btn-sm" onclick="deletePostById('${escapeHtml(p.id)}')">Reject / Delete</button>
+              <button class="btn btn-success btn-sm" onclick="openAdminConfirmModal('approve', '${escapeHtml(p.id)}')">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="openAdminConfirmModal('reject', '${escapeHtml(p.id)}')">Reject / Delete</button>
             </div>
           </td>
         </tr>
@@ -1052,7 +1177,7 @@ function renderAdminDashboard() {
             <div class="admin-actions-cell">
               <button class="btn btn-gold btn-sm" onclick="openClaimArchiveModal('${escapeHtml(p.id)}')">Claim &amp; Archive</button>
               <button class="btn btn-outline-maroon btn-sm" onclick="openEditPostModal('${escapeHtml(p.id)}')">Modify</button>
-              <button class="btn btn-danger btn-sm" onclick="deletePostById('${escapeHtml(p.id)}')">Delete</button>
+              <button class="btn btn-danger btn-sm" onclick="openAdminConfirmModal('delete', '${escapeHtml(p.id)}')">Delete</button>
             </div>
           </td>
         </tr>
@@ -1071,8 +1196,8 @@ function renderAdminDashboard() {
           <td>${escapeHtml(r.reportedBy)}</td>
           <td>
             <div class="admin-actions-cell">
-              <button class="btn btn-outline-maroon btn-sm" onclick="dismissReport('${escapeHtml(r.id)}')">Dismiss</button>
-              <button class="btn btn-danger btn-sm" onclick="deletePostAndReport('${escapeHtml(r.postId)}', '${escapeHtml(r.id)}')">Remove Post</button>
+              <button class="btn btn-outline-maroon btn-sm" onclick="openAdminConfirmModal('dismiss', '${escapeHtml(r.id)}')">Dismiss</button>
+              <button class="btn btn-danger btn-sm" onclick="openAdminConfirmModal('delete', '${escapeHtml(r.postId)}', '${escapeHtml(r.id)}')">Remove Post</button>
             </div>
           </td>
         </tr>
@@ -1102,6 +1227,147 @@ function renderAdminDashboard() {
     `).join("");
     }
 }
+
+function approvePost(postId) {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    post.approvalStatus = "approved";
+    addNotification("approval", "Post Approved", `"${post.title}" is now live on the feed.`);
+    saveState();
+    renderAdminDashboard();
+    renderFeed();
+    showToast("Post approved and published to feed.");
+}
+
+function deletePostById(postId) {
+    const post = posts.find(p => p.id === postId);
+    posts = posts.filter(p => p.id !== postId);
+    reports = reports.filter(r => r.postId !== postId);
+    saveState();
+    renderAdminDashboard();
+    renderFeed();
+    showToast(post ? `Removed "${post.title}".` : "Post removed.");
+}
+
+function dismissReport(reportId) {
+    reports = reports.filter(r => r.id !== reportId);
+    saveState();
+    renderAdminDashboard();
+    showToast("Report dismissed.");
+}
+
+function deletePostAndReport(postId, reportId) {
+    posts = posts.filter(p => p.id !== postId);
+    reports = reports.filter(r => r.id !== reportId && r.postId !== postId);
+    saveState();
+    renderAdminDashboard();
+    renderFeed();
+    showToast("Flagged post deleted.");
+}
+
+function openAdminConfirmModal(action, targetId, secondaryId = null) {
+    pendingAdminAction = action;
+    pendingAdminTargetId = targetId;
+    pendingAdminSecondaryId = secondaryId;
+
+    const titleEl = document.getElementById("adminConfirmTitle");
+    const msgEl = document.getElementById("adminConfirmMessage");
+    const confirmBtn = document.getElementById("adminConfirmProceedBtn");
+
+    confirmBtn.className = "btn";
+
+    if (action === "approve") {
+        const post = posts.find(p => p.id === targetId);
+        titleEl.textContent = "Confirm Post Approval";
+        msgEl.textContent = `Approve "${post ? post.title : "this post"}" and publish it to the public feed?`;
+        confirmBtn.textContent = "Approve Post";
+        confirmBtn.classList.add("btn-success");
+    } else if (action === "reject") {
+        const post = posts.find(p => p.id === targetId);
+        titleEl.textContent = "Confirm Post Rejection";
+        msgEl.textContent = `Reject and remove pending post "${post ? post.title : "this post"}"? This cannot be undone.`;
+        confirmBtn.textContent = "Reject & Delete";
+        confirmBtn.classList.add("btn-danger");
+    } else if (action === "delete") {
+        const post = posts.find(p => p.id === targetId);
+        titleEl.textContent = "Confirm Post Deletion";
+        msgEl.textContent = secondaryId
+            ? `Remove flagged post "${post ? post.title : "this post"}" and resolve its report?`
+            : `Permanently delete "${post ? post.title : "this post"}"?`;
+        confirmBtn.textContent = "Delete Post";
+        confirmBtn.classList.add("btn-danger");
+    } else if (action === "dismiss") {
+        const rep = reports.find(r => r.id === targetId);
+        titleEl.textContent = "Confirm Report Dismissal";
+        msgEl.textContent = `Dismiss the report on "${rep ? rep.postTitle : "this listing"}"?`;
+        confirmBtn.textContent = "Dismiss Report";
+        confirmBtn.classList.add("btn-outline-maroon");
+    }
+
+    document.getElementById("adminConfirmModal").classList.add("open");
+}
+
+function closeAdminConfirmModal() {
+    const modal = document.getElementById("adminConfirmModal");
+    if (modal) modal.classList.remove("open");
+    pendingAdminAction = null;
+    pendingAdminTargetId = null;
+    pendingAdminSecondaryId = null;
+}
+
+function executePendingAdminAction() {
+    const action = pendingAdminAction;
+    const targetId = pendingAdminTargetId;
+    const secondaryId = pendingAdminSecondaryId;
+
+    closeAdminConfirmModal();
+
+    if (!action || !targetId) return;
+
+    if (action === "approve") {
+        approvePost(targetId);
+    } else if (action === "reject") {
+        deletePostById(targetId);
+    } else if (action === "delete") {
+        if (secondaryId) {
+            deletePostAndReport(targetId, secondaryId);
+        } else {
+            deletePostById(targetId);
+        }
+    } else if (action === "dismiss") {
+        dismissReport(targetId);
+    }
+}
+
+
+
+
+
+
+
+    const userSearch = (document.getElementById("adminUserSearch")?.value || "").trim().toLowerCase();
+    const filteredUsers = users.filter(u =>
+        !userSearch || u.name.toLowerCase().includes(userSearch) || u.email.toLowerCase().includes(userSearch)
+    );
+    const usersBody = document.getElementById("adminUsersTableBody");
+    if (usersBody) {
+        usersBody.innerHTML = filteredUsers.map(u => `
+      <tr>
+        <td><img class="pp-avatar" style="width:34px; height:34px;" src="${u.avatar || PRESET_AVATARS[0].url}" alt="${escapeHtml(u.name)}" /></td>
+        <td><strong>${escapeHtml(u.name)}</strong></td>
+        <td>${escapeHtml(u.email)}</td>
+        <td>${escapeHtml(u.contact)}</td>
+        <td><span class="status-badge ${u.role === "admin" ? "badge-admin" : "badge-user"}">${escapeHtml(u.role)}</span></td>
+        <td>
+          <div class="admin-actions-cell">
+            <button class="btn btn-outline-maroon btn-sm" onclick="openEditUserModal('${escapeHtml(u.email)}')">Modify</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteUserByEmail('${escapeHtml(u.email)}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+    }
+
 
 function approvePost(postId) {
     const post = posts.find(p => p.id === postId);
@@ -1355,9 +1621,20 @@ function deleteUserByEmail(email) {
     renderAdminDashboard();
     showToast("User account deleted.");
 }
-
 function renderNotificationsPage() {
+    const loggedInBox = document.getElementById("notificationsLoggedInView");
+    const guestBox = document.getElementById("notificationsGuestView");
     const container = document.getElementById("notificationsContainer");
+
+    if (!currentUser) {
+        if (loggedInBox) loggedInBox.style.display = "none";
+        if (guestBox) guestBox.style.display = "block";
+        if (container) container.innerHTML = "";
+        return;
+    }
+
+    if (loggedInBox) loggedInBox.style.display = "block";
+    if (guestBox) guestBox.style.display = "none";
     if (!container) return;
 
     if (notifications.length === 0) {
@@ -1366,17 +1643,65 @@ function renderNotificationsPage() {
     }
 
     container.innerHTML = notifications.map(n => `
-    <div class="notif-item ${n.read ? "" : "unread"}">
-      <div>
-        <span class="notif-type-tag">${escapeHtml(n.type)}</span>
-        <div style="font-weight:800; color:var(--pup-maroon-dark);">${escapeHtml(n.title)}</div>
-        <div style="font-size:0.86rem;">${escapeHtml(n.message)}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">${escapeHtml(n.createdAt)}</div>
+      <div class="notif-item ${n.read ? "" : "unread"}" style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; padding:0.75rem 0.9rem; border-bottom:1px solid var(--border-soft, #e5e7eb);">
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.title || "Notification")}</div>
+          <div style="font-size:0.84rem; color:var(--text-muted); margin-top:0.15rem;">${escapeHtml(n.message || "")}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${escapeHtml(n.createdAt || "")}</div>
+        </div>
+        <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+          ${!n.read
+            ? `<button class="btn btn-outline-maroon btn-sm" onclick="markNotificationRead('${escapeHtml(n.id)}')">Mark Read</button>`
+            : `<span style="font-size:0.76rem; color:var(--text-muted); padding:0.2rem 0.4rem;">Read</span>`}
+        </div>
       </div>
-      ${!n.read ? `<button class="btn btn-outline-maroon btn-sm" onclick="markNotificationRead('${escapeHtml(n.id)}')">Mark Read</button>` : ""}
-    </div>
-  `).join("");
+    `).join("");
 }
+
+function addNotification(type, title, message) {
+    const nowStr = new Date().toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+    });
+
+    notifications.unshift({
+        id: "notif-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        type: type || "info",
+        title: title || "Update",
+        message: message || "",
+        createdAt: nowStr,
+        read: false
+    });
+
+    updateBadges();
+}
+
+function updateBadges() {
+    const pendingCount = posts.filter(p => p.approvalStatus === "pending").length;
+    const unreadCount = currentUser ? notifications.filter(n => !n.read).length : 0;
+
+    const adminBadge = document.getElementById("adminPendingBadge");
+    const notifBadge = document.getElementById("notifUnreadCount");
+    if (adminBadge) adminBadge.textContent = String(pendingCount);
+    if (notifBadge) {
+        notifBadge.textContent = String(unreadCount);
+        notifBadge.style.display = unreadCount > 0 ? "" : "none";
+    }
+
+    const statPending = document.getElementById("adminStatPending");
+    const statPosts = document.getElementById("adminStatPosts");
+    const statReports = document.getElementById("adminStatReports");
+    const statUsers = document.getElementById("adminStatUsers");
+
+    if (statPending) statPending.textContent = String(pendingCount);
+    if (statPosts) statPosts.textContent = String(posts.filter(p => p.approvalStatus === "approved").length);
+    if (statReports) statReports.textContent = String(reports.length);
+    if (statUsers) statUsers.textContent = String(users.length);
+}
+
+
 
 function markNotificationRead(id) {
     const n = notifications.find(item => item.id === id);
@@ -1399,14 +1724,15 @@ function clearNotifications() {
     updateBadges();
     renderNotificationsPage();
 }
-
 function refreshAllViews() {
     renderFeed();
     renderAuthSection();
+    if (currentUser) {
+        renderNotificationsPage();
+    }
     if (isAdmin()) {
         renderAdminDashboard();
         renderArchivedPage();
-        renderNotificationsPage();
     }
 }
 
@@ -1419,6 +1745,7 @@ document.addEventListener("keydown", e => {
         closeEditPostModal();
         closeEditUserModal();
         closeProofViewerModal();
+        closeAdminConfirmModal();
     }
 });
 

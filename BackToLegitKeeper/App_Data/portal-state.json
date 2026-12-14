@@ -39,6 +39,14 @@
       "Password": "123456",
       "Role": "admin",
       "Avatar": "data:image/svg\u002Bxml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%0A%20%20%20%20%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2248%22%20fill%3D%22%23660000%22%2F%3E%0A%20%20%20%20%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFD700%22%20font-family%3D%22Plus%20Jakarta%20Sans%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2234%22%20font-weight%3D%22bold%22%3EPUP%3C%2Ftext%3E%0A%20%20%3C%2Fsvg%3E"
+    },
+    {
+      "Name": "Renz Gab",
+      "Email": "renzgab@pup.edu.ph",
+      "Contact": "09765443567",
+      "Password": "123456",
+      "Role": "user",
+      "Avatar": "data:image/svg\u002Bxml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%0A%20%20%20%20%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2248%22%20fill%3D%22%23FFD700%22%2F%3E%0A%20%20%20%20%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23450000%22%20font-family%3D%22Plus%20Jakarta%20Sans%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2234%22%20font-weight%3D%22bold%22%3EISKA%3C%2Ftext%3E%0A%20%20%3C%2Fsvg%3E"
     }
   ],
   "posts": [
@@ -59,7 +67,18 @@
       "PosterEmail": "joshtine@gmail.com",
       "PosterAvatar": "data:image/svg\u002Bxml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%0A%20%20%20%20%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2248%22%20fill%3D%22%23450000%22%2F%3E%0A%20%20%20%20%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFD700%22%20font-family%3D%22Plus%20Jakarta%20Sans%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2234%22%20font-weight%3D%22bold%22%3EANON%3C%2Ftext%3E%0A%20%20%3C%2Fsvg%3E",
       "ApprovalStatus": "approved",
-      "Comments": []
+      "Comments": [
+        {
+          "Author": "Renz Gab",
+          "Text": "dd",
+          "CreatedAt": "Dec 14, 5:20 PM"
+        },
+        {
+          "Author": "Renz Gab",
+          "Text": "ddd",
+          "CreatedAt": "Dec 14, 5:21 PM"
+        }
+      ]
     },
     {
       "Id": "post-101",
@@ -121,7 +140,7 @@
       "PosterName": "Camille Santos",
       "PosterEmail": "csantos.pup@example.com",
       "PosterAvatar": "data:image/svg\u002Bxml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%0A%20%20%20%20%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2248%22%20fill%3D%22%23660000%22%2F%3E%0A%20%20%20%20%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFD700%22%20font-family%3D%22Plus%20Jakarta%20Sans%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2234%22%20font-weight%3D%22bold%22%3ECS%3C%2Ftext%3E%0A%20%20%3C%2Fsvg%3E",
-      "ApprovalStatus": "pending",
+      "ApprovalStatus": "approved",
       "Comments": []
     }
   ],
@@ -151,13 +170,13 @@
   "meetups": [],
   "notifications": [
     {
-      "Id": "notif-1796457561871-1wov",
-      "Type": "approval",
-      "Title": "Post Approved",
-      "Message": "\u0022ddddd\u0022 is now live on the feed.",
-      "CreatedAt": "Dec 5, 3:59 PM",
-      "Read": false
+      "Id": "notif-1797240094874-ccrt",
+      "Type": "comment",
+      "Title": "New Comment on Listing",
+      "Message": "Renz Gab commented on \u0022ddddd\u0022: \u0022ddd\u0022",
+      "CreatedAt": "Dec 14, 5:21 PM",
+      "Read": true
     }
   ],
-  "currentUserEmail": "juan@gmail.com"
+  "currentUserEmail": null
 }

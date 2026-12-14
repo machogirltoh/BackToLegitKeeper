@@ -1127,3 +1127,71 @@ footer {
         position: static;
     }
 }
+.how-it-works-scroll {
+    max-height: 175px;
+    overflow-y: auto;
+    padding-right: 0.65rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pup-maroon) var(--bg-subtle);
+}
+    .how-it-works-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .how-it-works-scroll::-webkit-scrollbar-track {
+        background: var(--bg-subtle);
+        border-radius: 999px;
+    }
+
+    .how-it-works-scroll::-webkit-scrollbar-thumb {
+        background: var(--pup-maroon);
+        border-radius: 999px;
+    }
+
+        .how-it-works-scroll::-webkit-scrollbar-thumb:hover {
+            background: var(--pup-maroon-dark);
+        }
+
+        /* Admin Confirmation Modal */
+        .admin-confirm-card {
+            max-width: 440px;
+        }
+
+        .admin-confirm-message {
+            font-size: 0.92rem;
+            color: var(--text-main, #222222);
+            line-height: 1.5;
+            margin-bottom: 1.1rem;
+        }
+
+        .admin-confirm-actions {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: flex-end;
+        }
+
+
+/* Notifications Center */
+.notif-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.notif-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border-soft, #e5e7eb);
+    transition: background-color 0.15s ease;
+}
+
+    .notif-item:last-child {
+        border-bottom: none;
+    }
+
+    .notif-item.unread {
+        background-color: rgba(128, 0, 0, 0.04);
+        border-left: 3px solid var(--maroon, #800000);
+    }

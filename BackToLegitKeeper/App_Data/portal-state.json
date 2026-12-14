@@ -56,6 +56,7 @@
       "Title": "ddddd",
       "Date": "2026-12-08",
       "WhereFound": "ddddddd",
+      "LocationZones": [],
       "Material": "Metal / Aluminum",
       "Color": "Maroon",
       "Contact": "09765443567",
@@ -86,6 +87,7 @@
       "Title": "Insulated Maroon Tumbler with Keychain",
       "Date": "2026-04-08",
       "WhereFound": "3rd Floor Corridor, Main Building",
+      "LocationZones": [],
       "Material": "Metal / Aluminum",
       "Color": "Maroon",
       "Contact": "csantos.pup@example.com",
@@ -111,6 +113,7 @@
       "Title": "Asking: Black Foldable Umbrella \u0026 Pouch",
       "Date": "2026-04-07",
       "WhereFound": "Near PUP Lagoon Bench",
+      "LocationZones": [],
       "Material": "Fabric / Cloth",
       "Color": "Black",
       "Contact": "m.me/joaquin.mendoza.pup",
@@ -130,6 +133,7 @@
       "Title": "Scientific Calculator in Hard Case",
       "Date": "2026-04-09",
       "WhereFound": "2nd Floor Reading Area, Library",
+      "LocationZones": [],
       "Material": "Plastic / Acrylic",
       "Color": "Gray / Silver",
       "Contact": "csantos.pup@example.com",
@@ -170,6 +174,14 @@
   "meetups": [],
   "notifications": [
     {
+      "Id": "notif-1797245194972-c2i0",
+      "Type": "approval",
+      "Title": "New Post Pending Approval",
+      "Message": "\u0022Bond paper\u0022 was submitted for admin approval.",
+      "CreatedAt": "Dec 14, 6:46 PM",
+      "Read": false
+    },
+    {
       "Id": "notif-1797240094874-ccrt",
       "Type": "comment",
       "Title": "New Comment on Listing",
@@ -178,5 +190,21 @@
       "Read": true
     }
   ],
-  "currentUserEmail": null
+  "currentUserEmail": "juan@gmail.com",
+  "qrTags": [
+    {
+      "TagId": "BALIK-QR-MXN5HQ91",
+      "ItemName": "Casio casio",
+      "Note": "Esmerenghoy",
+      "OwnerEmail": "juan@gmail.com",
+      "OwnerName": "juan dela cruz (09765443567)"
+    },
+    {
+      "TagId": "BALIK-QR-MXN58QMN",
+      "ItemName": "Maroon Aquaflask",
+      "Note": "Esmerinhoy",
+      "OwnerEmail": "renzgab@pup.edu.ph",
+      "OwnerName": "Renz Gab (09765443567)"
+    }
+  ]
 }

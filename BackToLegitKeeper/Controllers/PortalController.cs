@@ -92,4 +92,83 @@ public class PortalController : Controller
     }
 
 
+    private PortalStateSnapshot LoadSnapshotUnsafe()
+    {
+        if (!System.IO.File.Exists(_stateFilePath))
+        {
+            return new PortalStateSnapshot();
+        }
+
+        var json = System.IO.File.ReadAllText(_stateFilePath);
+        return JsonSerializer.Deserialize<PortalStateSnapshot>(json, JsonOptions) ?? new PortalStateSnapshot();
+    }
+
+    [HttpPost]
+    public IActionResult RegisterQrTag([FromBody] QrTag tag)
+    {
+        if (tag is null || string.IsNullOrWhiteSpace(tag.TagId))
+        {
+            return BadRequest(new { ok = false, message = "Tag ID is required." });
+        }
+
+        lock (FileLock)
+        {
+            var snapshot = LoadSnapshotUnsafe();
+            snapshot.QrTags ??= new List<QrTag>();
+
+            var existingIndex = snapshot.QrTags.FindIndex(t =>
+                string.Equals(t.TagId, tag.TagId.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            var normalizedTag = new QrTag
+            {
+                TagId = tag.TagId.Trim(),
+                ItemName = tag.ItemName?.Trim() ?? "",
+                Note = tag.Note?.Trim() ?? "",
+                OwnerEmail = tag.OwnerEmail?.Trim() ?? "",
+                OwnerName = tag.OwnerName?.Trim() ?? ""
+            };
+
+            if (existingIndex >= 0)
+            {
+                snapshot.QrTags[existingIndex] = normalizedTag;
+            }
+            else
+            {
+                snapshot.QrTags.Add(normalizedTag);
+            }
+
+            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
+            System.IO.File.WriteAllText(_stateFilePath, json);
+
+            return Ok(new { ok = true, tag = normalizedTag });
+        }
+    }
+
+    [HttpGet]
+    public IActionResult LookupQrTag([FromQuery] string tagId)
+    {
+        if (string.IsNullOrWhiteSpace(tagId))
+        {
+            return BadRequest(new { ok = false, message = "Please provide a QR Tag ID." });
+        }
+
+        lock (FileLock)
+        {
+            var snapshot = LoadSnapshotUnsafe();
+            var match = snapshot.QrTags?.FirstOrDefault(t =>
+                string.Equals(t.TagId, tagId.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (match is null)
+            {
+                return NotFound(new { ok = false, message = "QR tag not found in registered records." });
+            }
+
+            return Ok(new { ok = true, tag = match });
+        }
+    }
+
+
+
+
+
 }

@@ -243,6 +243,7 @@ async function syncStateWithServer() {
             reports = Array.isArray(s.reports) ? s.reports : [...INITIAL_REPORTS];
             notifications = Array.isArray(s.notifications) ? s.notifications : [...INITIAL_NOTIFS];
             meetups = Array.isArray(s.meetups) ? s.meetups : [];
+            balikQrTags = Array.isArray(s.qrTags) ? s.qrTags : [];
             currentUser = s.currentUserEmail
                 ? users.find(u => u.email.toLowerCase() === s.currentUserEmail.toLowerCase()) || null
                 : null;
@@ -281,6 +282,7 @@ function saveState() {
             reports,
             meetups,
             notifications,
+            qrTags: balikQrTags,
             currentUserEmail: currentUser ? currentUser.email : null
         })
     }).catch(() => { });
@@ -316,25 +318,6 @@ function formatDateDisplay(dateStr) {
     if (parts.length !== 3) return dateStr;
     const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
-function addNotification(type, title, message) {
-    const nowStr = new Date().toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit"
-    });
-    notifications.unshift({
-        id: "notif-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        type,
-        title,
-        message,
-        createdAt: nowStr,
-        read: false
-    });
-    saveState();
-    updateBadges();
 }
 
 function toggleRightDrawer() {
@@ -383,27 +366,6 @@ function navigateTo(pageName) {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
-
-function updateBadges() {
-    const pendingCount = posts.filter(p => p.approvalStatus === "pending").length;
-    const unreadCount = notifications.filter(n => !n.read).length;
-
-    const adminBadge = document.getElementById("adminPendingBadge");
-    const notifBadge = document.getElementById("notifUnreadCount");
-    if (adminBadge) adminBadge.textContent = String(pendingCount);
-    if (notifBadge) notifBadge.textContent = String(unreadCount);
-
-    const statPending = document.getElementById("adminStatPending");
-    const statPosts = document.getElementById("adminStatPosts");
-    const statReports = document.getElementById("adminStatReports");
-    const statUsers = document.getElementById("adminStatUsers");
-
-    if (statPending) statPending.textContent = String(pendingCount);
-    if (statPosts) statPosts.textContent = String(posts.filter(p => p.approvalStatus === "approved").length);
-    if (statReports) statReports.textContent = String(reports.length);
-    if (statUsers) statUsers.textContent = String(users.length);
-}
-
 
 function updateAuthUI() {
     const navAuthLabel = document.getElementById("navAuthLabel");
@@ -817,8 +779,6 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
     return false;
 }
 
-
-
     async function handleCreatePost(event) {
     event.preventDefault();
 
@@ -858,6 +818,7 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
         title,
         date,
         whereFound,
+        locationZones: [...selectedLocationZones],
         material,
         color,
         contact: finalContact,
@@ -893,6 +854,9 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
     saveState();
 
     event.target.reset();
+    selectedLocationZones = [];
+    document.querySelectorAll('#postLocationDropdownMenu input[type="checkbox"]').forEach(cb => cb.checked = false);
+    handleLocationSelectionChange();
     uploadedPostPhotoData = "";
     document.getElementById("postPhotoPreview").style.display = "none";
     setPostMode("found");
@@ -1340,72 +1304,6 @@ function executePendingAdminAction() {
 }
 
 
-
-
-
-
-
-    const userSearch = (document.getElementById("adminUserSearch")?.value || "").trim().toLowerCase();
-    const filteredUsers = users.filter(u =>
-        !userSearch || u.name.toLowerCase().includes(userSearch) || u.email.toLowerCase().includes(userSearch)
-    );
-    const usersBody = document.getElementById("adminUsersTableBody");
-    if (usersBody) {
-        usersBody.innerHTML = filteredUsers.map(u => `
-      <tr>
-        <td><img class="pp-avatar" style="width:34px; height:34px;" src="${u.avatar || PRESET_AVATARS[0].url}" alt="${escapeHtml(u.name)}" /></td>
-        <td><strong>${escapeHtml(u.name)}</strong></td>
-        <td>${escapeHtml(u.email)}</td>
-        <td>${escapeHtml(u.contact)}</td>
-        <td><span class="status-badge ${u.role === "admin" ? "badge-admin" : "badge-user"}">${escapeHtml(u.role)}</span></td>
-        <td>
-          <div class="admin-actions-cell">
-            <button class="btn btn-outline-maroon btn-sm" onclick="openEditUserModal('${escapeHtml(u.email)}')">Modify</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteUserByEmail('${escapeHtml(u.email)}')">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `).join("");
-    }
-
-
-function approvePost(postId) {
-    const post = posts.find(p => p.id === postId);
-    if (!post) return;
-    post.approvalStatus = "approved";
-    addNotification("approval", "Post Approved", `"${post.title}" is now live on the feed.`);
-    saveState();
-    renderAdminDashboard();
-    renderFeed();
-    showToast("Post approved and published to feed.");
-}
-
-function deletePostById(postId) {
-    const post = posts.find(p => p.id === postId);
-    posts = posts.filter(p => p.id !== postId);
-    reports = reports.filter(r => r.postId !== postId);
-    saveState();
-    renderAdminDashboard();
-    renderFeed();
-    showToast(post ? `Removed "${post.title}".` : "Post removed.");
-}
-
-function dismissReport(reportId) {
-    reports = reports.filter(r => r.id !== reportId);
-    saveState();
-    renderAdminDashboard();
-    showToast("Report dismissed.");
-}
-
-function deletePostAndReport(postId, reportId) {
-    posts = posts.filter(p => p.id !== postId);
-    reports = reports.filter(r => r.id !== reportId && r.postId !== postId);
-    saveState();
-    renderAdminDashboard();
-    renderFeed();
-    showToast("Flagged post deleted.");
-}
-
 function openClaimArchiveModal(postId) {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
@@ -1756,3 +1654,420 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFeed();
     syncStateWithServer();
 });
+
+let selectedLocationZones = [];
+
+function getSelectedLocationZones() {
+    const checkboxes = document.querySelectorAll('#postLocationDropdownMenu input[type="checkbox"]:checked');
+    return Array.from(checkboxes).map(cb => cb.value);
+}
+
+function toggleLocationDropdown(forceState) {
+    const menu = document.getElementById("postLocationDropdownMenu");
+    if (!menu) return;
+    if (typeof forceState === "boolean") {
+        menu.classList.toggle("open", forceState);
+    } else {
+        menu.classList.toggle("open");
+    }
+}
+
+function removeLocationZone(zoneName) {
+    const checkboxes = document.querySelectorAll('#postLocationDropdownMenu input[type="checkbox"]');
+    checkboxes.forEach(cb => {
+        if (cb.value === zoneName) {
+            cb.checked = false;
+        }
+    });
+    handleLocationSelectionChange();
+}
+
+function updateLocationSummary() {
+    const label = document.getElementById("postLocationDropdownLabel");
+    if (!label) return;
+    if (selectedLocationZones.length === 0) {
+        label.textContent = "Select one or more campus locations";
+    } else if (selectedLocationZones.length === 1) {
+        label.textContent = selectedLocationZones[0];
+    } else {
+        label.textContent = `${selectedLocationZones.length} campus locations selected`;
+    }
+}
+function renderLocationChips() {
+    const chipsContainer = document.getElementById("postSelectedLocationsChips");
+    if (!chipsContainer) return;
+    if (selectedLocationZones.length === 0) {
+        chipsContainer.innerHTML = "";
+        return;
+    }
+    chipsContainer.innerHTML = selectedLocationZones.map(zone => `
+        <span class="location-chip">
+            <span>${zone}</span>
+            <button type="button" onclick="removeLocationZone('${zone.replace(/'/g, "\\'")}')" aria-label="Remove ${zone}">&times;</button>
+        </span>
+    `).join("");
+}
+
+function handleLocationSelectionChange() {
+    selectedLocationZones = getSelectedLocationZones();
+    updateLocationSummary();
+    renderLocationChips();
+}
+
+document.addEventListener("click", function (e) {
+    const picker = document.getElementById("postLocationPicker");
+    const menu = document.getElementById("postLocationDropdownMenu");
+    if (picker && menu && !picker.contains(e.target)) {
+        menu.classList.remove("open");
+    }
+});
+
+let balikQrTags = [];
+let qrCameraStream = null;
+let qrCameraScanTimer = null;
+
+function drawBalikQrMatrix(canvas, codeText) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const size = canvas.width;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+
+    const gridCount = 21;
+    const margin = 16;
+    const cellSize = Math.floor((size - margin * 2) / gridCount);
+    const offset = Math.floor((size - cellSize * gridCount) / 2);
+
+    let hash = 2166136261;
+    for (let i = 0; i < codeText.length; i++) {
+        hash ^= codeText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    const isFinderCell = (r, c) => {
+        const inTopLeft = r < 7 && c < 7;
+        const inTopRight = r < 7 && c >= gridCount - 7;
+        const inBottomLeft = r >= gridCount - 7 && c < 7;
+        if (!inTopLeft && !inTopRight && !inBottomLeft) return false;
+
+        const lr = r >= gridCount - 7 ? r - (gridCount - 7) : r;
+        const lc = c >= gridCount - 7 ? c - (gridCount - 7) : c;
+        const onOuterBorder = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+        const inInnerCore = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+        return onOuterBorder || inInnerCore;
+    };
+
+    ctx.fillStyle = "#3a0000";
+    for (let r = 0; r < gridCount; r++) {
+        for (let c = 0; c < gridCount; c++) {
+            if (isFinderCell(r, c)) {
+                ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+            } else {
+                const bitSeed = ((hash >>> ((r * gridCount + c) % 24)) ^ (r * 31 + c * 17)) & 1;
+                if (bitSeed === 1) {
+                    ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+                }
+            }
+        }
+    }
+}
+
+function renderBalikQrTagsList() {
+    const container = document.getElementById("qrSavedTagsList");
+    if (!container) return;
+
+    if (!Array.isArray(balikQrTags) || balikQrTags.length === 0) {
+        container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">No QR tags generated yet. Name an item above to create your first printable sticker.</div>`;
+        return;
+    }
+
+    container.innerHTML = balikQrTags.map(tag => `
+        <div class="qr-tag-item">
+            <div>
+                <strong>${tag.tagId}</strong> — ${tag.itemName || "Unnamed Item"}
+                ${tag.note ? `<div style="font-size:0.78rem; color:var(--text-muted);">Note: ${tag.note}</div>` : ""}
+            </div>
+            <button type="button" class="btn btn-outline-maroon btn-sm" onclick="selectBalikQrTag('${tag.tagId.replace(/'/g, "\\'")}')">Preview / Lookup</button>
+        </div>
+    `).join("");
+}
+
+function selectBalikQrTag(tagId) {
+    const match = balikQrTags.find(t => t.tagId === tagId);
+    if (!match) return;
+
+    const manualInput = document.getElementById("qrManualCodeInput");
+    if (manualInput) manualInput.value = match.tagId;
+
+    const caption = document.getElementById("qrStickerCaption");
+    if (caption) caption.textContent = `${match.tagId} • ${match.itemName}`;
+
+    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), match.tagId);
+    lookupManualQrCode();
+}
+
+
+async function generateBalikQrTag() {
+    if (!isUserLoggedIn()) {
+        if (typeof showToast === "function") {
+            showToast("Please sign in first to generate a QR tag.");
+        }
+        if (typeof navigateTo === "function") {
+            navigateTo("auth");
+        }
+        return;
+    }
+    const itemInput = document.getElementById("qrItemLabel");
+    const noteInput = document.getElementById("qrOwnerInfo");
+    const itemName = itemInput ? itemInput.value.trim() : "";
+    const returnNote = noteInput ? noteInput.value.trim() : "";
+
+    if (!itemName) {
+        if (typeof showToast === "function") {
+            showToast("Please enter an item name to tag.");
+        }
+        return;
+    }
+
+    const activeUser = typeof currentUser !== "undefined" && currentUser ? currentUser : null;
+    const ownerName = activeUser ? (activeUser.name || activeUser.fullName || "Registered Iskolar") : "Registered Iskolar";
+    const ownerEmail = activeUser ? (activeUser.email || "") : "";
+    const ownerContact = activeUser && activeUser.contact ? ` (${activeUser.contact})` : "";
+
+    const tagId = `BALIK-QR-${Date.now().toString(36).toUpperCase()}`;
+    const payload = {
+        tagId,
+        itemName,
+        note: returnNote,
+        ownerEmail,
+        ownerName: `${ownerName}${ownerContact}`
+    };
+
+    try {
+        const res = await fetch("/Portal/RegisterQrTag", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.tag) {
+            balikQrTags = [data.tag, ...balikQrTags.filter(t => t.tagId !== data.tag.tagId)];
+        } else {
+            balikQrTags = [payload, ...balikQrTags];
+        }
+    } catch {
+        balikQrTags = [payload, ...balikQrTags];
+    }
+
+    const previewBox = document.getElementById("qrStickerPreview");
+    if (previewBox) previewBox.style.display = "block";
+
+    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), tagId);
+    const caption = document.getElementById("qrStickerCaption");
+    if (caption) caption.textContent = `${tagId} • ${itemName}`;
+
+    const manualInput = document.getElementById("qrManualCodeInput");
+    if (manualInput) manualInput.value = tagId;
+
+    if (itemInput) itemInput.value = "";
+    if (noteInput) noteInput.value = "";
+
+    renderBalikQrTagsList();
+    if (typeof saveState === "function") saveState();
+    if (typeof showToast === "function") showToast(`Generated QR tag ${tagId}`);
+}
+
+function downloadBalikQrSticker() {
+    const canvas = document.getElementById("qrStickerCanvas");
+    const caption = document.getElementById("qrStickerCaption")?.textContent || "balik-qr-tag";
+    if (!canvas) return;
+
+    const link = document.createElement("a");
+    link.download = `${caption.replace(/[^a-z0-9-_]+/gi, "_").toLowerCase()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+}
+
+function renderQrLookupResult(htmlContent) {
+    const box = document.getElementById("qrScannedOwnerResult");
+    if (box) {
+        box.style.display = "block";
+        box.innerHTML = htmlContent;
+    }
+}
+
+
+async function lookupManualQrCode() {
+    const input = document.getElementById("qrManualCodeInput");
+    const rawValue = input ? input.value.trim() : "";
+    if (!rawValue) {
+        renderQrLookupResult("Please enter or scan a QR Tag ID.");
+        return;
+    }
+
+    const tagIdMatch = rawValue.match(/BALIK-QR-[A-Z0-9]+/i);
+    const tagId = tagIdMatch ? tagIdMatch[0].toUpperCase() : rawValue;
+
+    try {
+        const res = await fetch(`/Portal/LookupQrTag?tagId=${encodeURIComponent(tagId)}`);
+        const data = await res.json();
+        if (res.ok && data.tag) {
+            renderQrLookupResult(`
+                <div><strong>Tag ID:</strong> ${data.tag.tagId}</div>
+                <div><strong>Item:</strong> ${data.tag.itemName || "N/A"}</div>
+                <div><strong>Owner Info:</strong> ${data.tag.ownerName || data.tag.note || "N/A"}</div>
+                ${data.tag.ownerEmail ? `<div><strong>Email:</strong> ${data.tag.ownerEmail}</div>` : ""}
+            `);
+            return;
+        }
+    } catch {
+        // Fall through to message below
+    }
+
+    renderQrLookupResult(`No registered server record found for <strong>${tagId}</strong>. Verify the Tag ID or enter it manually.`);
+}
+
+async function handleQrImageUpload(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+
+    if ("BarcodeDetector" in window) {
+        try {
+            const bitmap = await createImageBitmap(file);
+            const detector = new BarcodeDetector({ formats: ["qr_code"] });
+            const barcodes = await detector.detect(bitmap);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                const manualInput = document.getElementById("qrManualCodeInput");
+                if (manualInput) manualInput.value = barcodes[0].rawValue;
+                await lookupManualQrCode();
+                return;
+            }
+        } catch {
+            // Fall through to manual entry prompt
+        }
+    }
+
+    renderQrLookupResult("Could not automatically decode the uploaded image in this browser. Please type or paste the QR Tag ID in the manual entry box above.");
+}
+
+function stopQrCameraScanner() {
+    if (qrCameraScanTimer) {
+        clearInterval(qrCameraScanTimer);
+        qrCameraScanTimer = null;
+    }
+    if (qrCameraStream) {
+        qrCameraStream.getTracks().forEach(track => track.stop());
+        qrCameraStream = null;
+    }
+    const video = document.getElementById("qrCameraVideo");
+    if (video) {
+        video.style.display = "none";
+        video.srcObject = null;
+    }
+}
+
+async function toggleQrCameraScanner() {
+    const video = document.getElementById("qrCameraVideo");
+    if (!video) return;
+
+    if (qrCameraStream) {
+        stopQrCameraScanner();
+        renderQrLookupResult("Camera scanner stopped.");
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        renderQrLookupResult("Camera access is not supported in this browser. Use QR image upload or manual QR code entry.");
+        return;
+    }
+
+    try {
+        qrCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = qrCameraStream;
+        video.style.display = "block";
+        await video.play();
+
+        if ("BarcodeDetector" in window) {
+            const detector = new BarcodeDetector({ formats: ["qr_code"] });
+            qrCameraScanTimer = setInterval(async () => {
+                if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                    try {
+                        const codes = await detector.detect(video);
+                        if (codes && codes.length > 0 && codes[0].rawValue) {
+                            const manualInput = document.getElementById("qrManualCodeInput");
+                            if (manualInput) manualInput.value = codes[0].rawValue;
+                            stopQrCameraScanner();
+                            await lookupManualQrCode();
+                        }
+                    } catch {
+                        // Ignore frame errors while scanning
+                    }
+                }
+            }, 500);
+        } else {
+            renderQrLookupResult("Camera active. Automatic QR decoding is not supported in this browser—enter the QR Tag ID manually above.");
+        }
+    } catch {
+        renderQrLookupResult("Unable to access camera. Please allow camera permission or use manual QR code entry.");
+    }
+}
+function isUserLoggedIn() {
+    if (typeof currentUser !== "undefined" && currentUser) {
+        return true;
+    }
+    return false;
+}
+
+function switchQrTab(tab) {
+    if (tab === "generate" && !isUserLoggedIn()) {
+        if (typeof showToast === "function") {
+            showToast("Please sign in first to generate a QR tag.");
+        }
+        const scanTab = document.getElementById("tabQrScan");
+        const genTab = document.getElementById("tabQrGenerate");
+        const scanPanel = document.getElementById("qrScanPanel");
+        const genPanel = document.getElementById("qrGeneratePanel");
+
+        if (scanTab) scanTab.classList.add("active");
+        if (genTab) genTab.classList.remove("active");
+        if (scanPanel) scanPanel.style.display = "block";
+        if (genPanel) genPanel.style.display = "none";
+
+        if (typeof navigateTo === "function") {
+            navigateTo("auth");
+        }
+        return;
+    }
+
+    const isScan = tab === "scan";
+    const scanTab = document.getElementById("tabQrScan");
+    const genTab = document.getElementById("tabQrGenerate");
+    const scanPanel = document.getElementById("qrScanPanel");
+    const genPanel = document.getElementById("qrGeneratePanel");
+
+    if (scanTab) scanTab.classList.toggle("active", isScan);
+    if (genTab) genTab.classList.toggle("active", !isScan);
+    if (scanPanel) scanPanel.style.display = isScan ? "block" : "none";
+    if (genPanel) genPanel.style.display = isScan ? "none" : "block";
+
+    if (!isScan) {
+        stopQrCameraScanner();
+        renderBalikQrTagsList();
+    }
+}
+
+function switchQrScanMethod(method) {
+    const cameraBox = document.getElementById("qrCameraMethodBox");
+    const pasteBox = document.getElementById("qrPasteMethodBox");
+
+    if (method === "camera") {
+        if (cameraBox) cameraBox.style.display = "block";
+        if (pasteBox) pasteBox.style.display = "none";
+        if (!qrCameraStream) toggleQrCameraScanner();
+    } else {
+        stopQrCameraScanner();
+        if (cameraBox) cameraBox.style.display = "none";
+        if (pasteBox) pasteBox.style.display = "grid";
+    }
+}

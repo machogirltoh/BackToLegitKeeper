@@ -27,6 +27,7 @@ public class LostFoundPost
     public string Title { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
     public string WhereFound { get; set; } = string.Empty;
+    public List<string> LocationZones { get; set; } = new();
     public string Material { get; set; } = string.Empty;
     public string Color { get; set; } = string.Empty;
     public string Contact { get; set; } = string.Empty;
@@ -109,6 +110,10 @@ public class PortalStateSnapshot
 
     [JsonPropertyName("currentUserEmail")]
     public string? CurrentUserEmail { get; set; }
+
+    [JsonPropertyName("qrTags")]
+    public List<QrTag> QrTags { get; set; } = new();
+
 }
 
 public static class ContactValidationHelper

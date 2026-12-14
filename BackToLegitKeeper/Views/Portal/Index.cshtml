@@ -216,8 +216,25 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" id="postWhereLabel" for="postWhereFound">Where Was the Item Found? (Specific Campus Location) *</label>
-                <input type="text" id="postWhereFound" class="form-control" required placeholder="e.g., 3rd Floor Corridor, Main Building / Near Lagoon Bench / Library" />
+                <label class="form-label" id="postWhereLabel">Campus Location(s) &amp; Specific Spot *</label>
+                <div class="location-picker" id="postLocationPicker">
+                    <button type="button" class="location-dropdown-btn" id="postLocationDropdownBtn" onclick="toggleLocationDropdown()">
+                        <span id="postLocationDropdownLabel">Select one or more campus locations</span>
+                        <span>&#9662;</span>
+                    </button>
+                    <div class="location-dropdown-menu" id="postLocationDropdownMenu">
+                        <label class="location-option"><input type="checkbox" value="Main Building (Sta. Mesa)" onchange="handleLocationSelectionChange()" /><span>Main Building (Sta. Mesa)</span></label>
+                        <label class="location-option"><input type="checkbox" value="Charlie del Rosario Hall (CDR)" onchange="handleLocationSelectionChange()" /><span>Charlie del Rosario Hall (CDR)</span></label>
+                        <label class="location-option"><input type="checkbox" value="NALLRC / Library" onchange="handleLocationSelectionChange()" /><span>NALLRC / Library</span></label>
+                        <label class="location-option"><input type="checkbox" value="Student Center" onchange="handleLocationSelectionChange()" /><span>Student Center</span></label>
+                        <label class="location-option"><input type="checkbox" value="PUP Lagoon" onchange="handleLocationSelectionChange()" /><span>PUP Lagoon</span></label>
+                        <label class="location-option"><input type="checkbox" value="Gymnasium / Oval" onchange="handleLocationSelectionChange()" /><span>Gymnasium / Oval</span></label>
+                        <label class="location-option"><input type="checkbox" value="Engineering &amp; Architecture Bldg" onchange="handleLocationSelectionChange()" /><span>Engineering &amp; Architecture Bldg</span></label>
+                        <label class="location-option"><input type="checkbox" value="Campus Gate / Guardhouse" onchange="handleLocationSelectionChange()" /><span>Campus Gate / Guardhouse</span></label>
+                    </div>
+                </div>
+                <div class="selected-locations-chips" id="postSelectedLocationsChips"></div>
+                <input type="text" id="postWhereFound" class="form-control" style="margin-top:0.55rem;" required placeholder="Specific room, floor, bench, or landmark note (e.g., 3rd floor corridor near room 304)" />
             </div>
 
             <div class="form-grid-2">
@@ -895,3 +912,92 @@
         </div>
     </div>
 </div>
+
+<!-- PAGE 8: QR TAGS & SCANNER -->
+<section id="page-qr" class="page">
+    <div class="card" style="max-width:780px; margin:0 auto;">
+        <div class="card-header-maroon">
+            <h2 class="card-title">BaLiK Smart Item QR Tag — Scan &amp; Generate</h2>
+            <span style="font-size:0.82rem; color:var(--text-muted);">Tag &amp; Recover Belongings</span>
+        </div>
+
+        <div class="auth-tabs" style="margin-bottom:1rem;">
+            <button type="button" id="tabQrScan" class="auth-tab-btn active" onclick="switchQrTab('scan')">Scan QR Tag</button>
+            <button type="button" id="tabQrGenerate" class="auth-tab-btn" onclick="switchQrTab('generate')">Generate Item QR</button>
+        </div>
+
+        <!-- TAB 1: SCAN QR TAG -->
+        <div id="qrScanPanel">
+            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+                Scan a BaLiK QR sticker using your device camera, upload a QR photo, or paste the scanned QR link/tag code below to view the registered owner and contact them directly or trigger an instant <strong>Found Item</strong> post.
+            </p>
+
+            <div class="form-group">
+                <label class="form-label">Scan Method</label>
+                <div class="role-selector-grid">
+                    <label class="role-option">
+                        <input type="radio" name="qrScanMethod" value="camera" onchange="switchQrScanMethod('camera')" />
+                        <span>Open Camera Scanner</span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="qrScanMethod" value="paste" checked onchange="switchQrScanMethod('paste')" />
+                        <span>Paste Code / Upload QR</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="qrCameraMethodBox" style="display:none; margin-bottom:1rem;">
+                <video id="qrCameraVideo" style="display:none; width:100%; max-height:240px; border-radius:8px; background:#000;" playsinline></video>
+            </div>
+
+            <div id="qrPasteMethodBox" class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="qrManualCodeInput">Scanned QR Link or Tag ID *</label>
+                    <input type="text" id="qrManualCodeInput" class="form-control" placeholder="e.g., BALIK-QR-... or full URL" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qrImageUploadInput">Or Upload QR Sticker Image</label>
+                    <input type="file" id="qrImageUploadInput" class="form-control" accept="image/*" onchange="handleQrImageUpload(event)" />
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-maroon" style="width:100%;" onclick="lookupManualQrCode()">Lookup Registered Owner</button>
+
+            <div id="qrScannedOwnerResult" style="margin-top:0.9rem; padding:0.85rem; border-radius:8px; background:var(--bg-subtle); font-size:0.86rem; display:none;"></div>
+        </div>
+
+        <!-- TAB 2: GENERATE ITEM QR -->
+        <div id="qrGeneratePanel" style="display:none;">
+            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+                Name your frequently misplaced item (e.g., tumbler, calculator, ID holder) to generate a personalized BaLiK QR tag linked to your account. Print and stick it on your item so finders can scan and reach you immediately.
+            </p>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="qrItemLabel">Item Name to Tag *</label>
+                    <input type="text" id="qrItemLabel" class="form-control" placeholder="e.g., Maroon Aquaflask, Casio fx-991ES" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qrOwnerInfo">Optional Return Note</label>
+                    <input type="text" id="qrOwnerInfo" class="form-control" placeholder="e.g., Reward: Milk tea! Please message me" />
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-gold" style="width:100%; margin-bottom:1rem;" onclick="generateBalikQrTag()">Generate Printable QR Sticker</button>
+
+            <div id="qrStickerPreview" style="display:none; margin-bottom:1rem; padding:1rem; border:1px dashed var(--border-light); border-radius:8px; text-align:center; background:var(--bg-subtle);">
+                <canvas id="qrStickerCanvas" width="180" height="180"></canvas>
+                <div id="qrStickerCaption" style="font-size:0.85rem; font-weight:700; margin-top:0.45rem; color:var(--pup-maroon-dark);"></div>
+                <button type="button" class="btn btn-outline-maroon btn-sm" style="margin-top:0.65rem;" onclick="downloadBalikQrSticker()">Download Printable Sticker</button>
+            </div>
+
+            <div style="padding:0.9rem 1rem; border:1px solid var(--border-light); border-radius:8px; background:var(--bg-subtle);">
+                <div style="font-weight:700; font-size:0.9rem; margin-bottom:0.35rem; color:var(--pup-maroon-dark);">My Registered QR Tags</div>
+                <div id="qrSavedTagsList"></div>
+            </div>
+        </div>
+
+
+
+    </div>
+</section>

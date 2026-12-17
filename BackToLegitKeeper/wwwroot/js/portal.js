@@ -53,7 +53,7 @@ const STORAGE_KEYS = {
 const INITIAL_USERS = [
     {
         name: "Campus Admin",
-        email: "admin@pup.edu.ph",
+        email: "admin@gmail.com",
         contact: "PUP Admin Office",
         password: "password123",
         role: "admin",
@@ -342,12 +342,18 @@ function closeRightDrawer() {
     if (backdrop) backdrop.classList.remove("open");
     if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
 }
-
 function navigateTo(pageName) {
+    if (pageName === "post" && !currentUser) {
+        showToast("Please sign in or sign up to post or ask about an item.");
+        pageName = "auth";
+    }
+
     if ((pageName === "admin" || pageName === "archived") && !isAdmin()) {
         showToast("Admin access required. Please sign in as System Admin.");
         pageName = "auth";
     }
+
+    writeLocal("pup_lf_current_page_v2", pageName);
 
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
     const target = document.getElementById("page-" + pageName);
@@ -428,11 +434,6 @@ function updateAuthUI() {
 }
 
 
-
-
-
-
-
 function toggleAdminCodeField(prefix) {
     const radioName = prefix === "login" ? "loginRole" : "regRole";
     const groupId = prefix === "login" ? "loginAdminCodeGroup" : "regAdminCodeGroup";
@@ -497,6 +498,11 @@ function handleSignIn(event) {
     event.preventDefault();
     const selectedRole = document.querySelector('input[name="loginRole"]:checked')?.value || "user";
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    if (!email.endsWith("@gmail.com")) {
+        showToast("Please use a valid @gmail.com email address.");
+        return;
+    }
+
     const password = document.getElementById("loginPassword").value;
     const adminCode = document.getElementById("loginAdminCode").value.trim();
 
@@ -505,11 +511,17 @@ function handleSignIn(event) {
         return;
     }
 
-    const matched = users.find(u => u.email.toLowerCase() === email && u.password === password);
-    if (!matched) {
-        showToast("Invalid email or password.");
+    const existingAccount = users.find(u => u.email.toLowerCase() === email);
+    if (!existingAccount) {
+        showToast("No account found for that email. Please sign up first.");
+        switchAuthTab("signup");
         return;
     }
+    if (existingAccount.password !== password) {
+        showToast("Invalid password.");
+        return;
+    }
+    const matched = existingAccount;
 
     if (selectedRole === "admin" && matched.role !== "admin") {
         matched.role = "admin";
@@ -529,6 +541,11 @@ function handleSignUp(event) {
     const adminCode = document.getElementById("regAdminCode").value.trim();
     const name = document.getElementById("regName").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
+    if (!email.endsWith("@gmail.com")) {
+        showToast("Registration requires a personal @gmail.com email address.");
+        document.getElementById("regEmail").focus();
+        return;
+    }
     const contact = document.getElementById("regContact").value.trim();
     const password = document.getElementById("regPassword").value;
     const agreed = document.getElementById("agreeTerms").checked;
@@ -706,7 +723,7 @@ function setPostMode(mode) {
 
         contactInput.required = false;
         contactInput.placeholder =
-            "Optional if posting anonymously (e.g., 0917-000-0000 or iskolar@pup.edu.ph)";
+            "Optional if posting anonymously (e.g., 0917-000-0000 or iskolar@gmail.com)";
 
     } else {
         lostBtn.classList.add("active-lost");
@@ -719,7 +736,7 @@ function setPostMode(mode) {
 
         contactInput.required = true;
         contactInput.placeholder =
-            "e.g., 0917-000-0000 or iskolar@pup.edu.ph";
+            "e.g., 0917-000-0000 or iskolar@gmail.com";    
     }
 }
 
@@ -781,9 +798,21 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
 
     async function handleCreatePost(event) {
     event.preventDefault();
+        if (!currentUser) {
+            showToast("Please sign in or sign up before posting.");
+            navigateTo("auth");
+            return;
+        }
 
     const title = document.getElementById("postTitle").value.trim();
     const date = document.getElementById("postDate").value;
+        const currentYear = new Date().getFullYear();
+        const postYear = date ? new Date(date + "T00:00:00").getFullYear() : NaN;
+        if (postYear !== currentYear) {
+            showToast(`Date must be within the current year (${currentYear}).`);
+            document.getElementById("postDate").focus();
+            return;
+        }
     const whereFound = document.getElementById("postWhereFound").value.trim();
     const material = document.getElementById("postMaterial").value;
     const color = document.getElementById("postColor").value;
@@ -921,12 +950,31 @@ function renderFeed() {
         const badgeClass = post.type === "found" ? "badge-found" : "badge-lost";
         const badgeText = post.type === "found" ? "Found Item" : "Asked / Lost Item";
         const dotBg = COLOR_MAP[post.color] || "#660000";
-        const commentsHtml = (post.comments || []).map(c => `
+
+        const isPostOwner = currentUser && post.posterEmail === currentUser.email;
+        const commentsHtml = (post.comments || []).map((c, idx) => {
+            const isCommentOwner = currentUser && (c.authorEmail ? c.authorEmail === currentUser.email : c.author === currentUser.name);
+            const canEdit = isCommentOwner || isPostOwner;
+            const canRemove = isCommentOwner || isPostOwner || isAdmin();
+
+            return `
       <div class="comment-item">
-        <strong>${escapeHtml(c.author)}</strong> <span style="color:var(--text-muted); font-size:0.75rem;">&bull; ${escapeHtml(c.createdAt)}</span>
-        <div>${escapeHtml(c.text)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <div>
+            <strong>${escapeHtml(c.author)}</strong>
+            <span style="color:var(--text-muted); font-size:0.75rem;">&bull; ${escapeHtml(c.createdAt)}${c.edited ? " (edited)" : ""}</span>
+          </div>
+          ${(canEdit || canRemove) ? `
+            <div style="display:flex; gap:0.35rem;">
+              ${canEdit ? `<button type="button" class="btn btn-outline-maroon btn-sm" onclick="editComment('${escapeHtml(post.id)}', ${idx})">Edit</button>` : ""}
+              ${canRemove ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeComment('${escapeHtml(post.id)}', ${idx})">Remove</button>` : ""}
+            </div>
+          ` : ""}
+        </div>
+             <div id="comment-body-${escapeHtml(post.id)}-${idx}">${escapeHtml(c.text)}</div>
       </div>
-    `).join("");
+    `;
+        }).join("");
 
         return `
       <article class="post-card" id="post-${escapeHtml(post.id)}">
@@ -987,9 +1035,13 @@ function toggleComments(postId) {
     const sec = document.getElementById("comments-" + postId);
     if (sec) sec.classList.toggle("open");
 }
-
 function handleAddComment(event, postId) {
     event.preventDefault();
+    if (!currentUser) {
+        showToast("Please sign in or sign up first.");
+        return;
+    }
+
     const input = document.getElementById("comment-input-" + postId);
     const text = input.value.trim();
     if (!text) return;
@@ -997,11 +1049,16 @@ function handleAddComment(event, postId) {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
 
-    const author = currentUser ? currentUser.name : "Iskolar Visitor";
+    const author = currentUser.name;
     const createdAt = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
     post.comments = post.comments || [];
-    post.comments.push({ author, text, createdAt });
+    post.comments.push({
+        author,
+        authorEmail: currentUser.email,
+        text,
+        createdAt
+    });
     input.value = "";
 
     addNotification("comment", "New Comment on Listing", `${author} commented on "${post.title}": "${text}"`);
@@ -1009,6 +1066,122 @@ function handleAddComment(event, postId) {
     renderFeed();
     const sec = document.getElementById("comments-" + postId);
     if (sec) sec.classList.add("open");
+}
+
+
+function editComment(postId, commentIndex) {
+    if (!currentUser) {
+        showToast("Please sign in first.");
+        navigateTo("auth");
+        return;
+    }
+
+    const post = posts.find(p => p.id === postId);
+    if (!post || !post.comments || !post.comments[commentIndex]) return;
+
+    const comment = post.comments[commentIndex];
+    const isCommentOwner = comment.authorEmail ? comment.authorEmail === currentUser.email : comment.author === currentUser.name;
+    const isPostOwner = post.posterEmail === currentUser.email;
+
+    if (!isCommentOwner && !isPostOwner) {
+        showToast("You can only edit your own comments or comments on your post.");
+        return;
+    }
+
+    const bodyEl = document.getElementById(`comment-body-${postId}-${commentIndex}`);
+    if (!bodyEl) return;
+
+    bodyEl.innerHTML = `
+      <form onsubmit="saveInlineComment(event, '${escapeHtml(postId)}', ${commentIndex})" style="display:flex; gap:0.5rem; margin-top:0.35rem;">
+        <input type="text" class="form-control" id="edit-comment-input-${escapeHtml(postId)}-${commentIndex}" value="${escapeHtml(comment.text)}" required />
+        <button type="submit" class="btn btn-gold btn-sm">Save</button>
+        <button type="button" class="btn btn-outline-maroon btn-sm" onclick="cancelInlineComment('${escapeHtml(postId)}')">Cancel</button>
+      </form>
+    `;
+
+    const input = document.getElementById(`edit-comment-input-${postId}-${commentIndex}`);
+    if (input) {
+        input.focus();
+        input.select();
+    }
+}
+
+function saveInlineComment(event, postId, commentIndex) {
+    event.preventDefault();
+    const post = posts.find(p => p.id === postId);
+    if (!post || !post.comments || !post.comments[commentIndex]) return;
+
+    const input = document.getElementById(`edit-comment-input-${postId}-${commentIndex}`);
+    const trimmed = input ? input.value.trim() : "";
+    if (!trimmed) {
+        showToast("Comment cannot be empty.");
+        return;
+    }
+
+    post.comments[commentIndex].text = trimmed;
+    post.comments[commentIndex].edited = true;
+    saveState();
+    renderFeed();
+
+    const sec = document.getElementById("comments-" + postId);
+    if (sec) sec.classList.add("open");
+    showToast("Comment updated.");
+}
+
+function cancelInlineComment(postId) {
+    renderFeed();
+    const sec = document.getElementById("comments-" + postId);
+    if (sec) sec.classList.add("open");
+}
+
+function removeComment(postId, commentIndex) {
+    if (!currentUser) {
+        showToast("Please sign in first.");
+        navigateTo("auth");
+        return;
+    }
+
+    const post = posts.find(p => p.id === postId);
+    if (!post || !post.comments || !post.comments[commentIndex]) return;
+
+    const comment = post.comments[commentIndex];
+    const isCommentOwner = comment.authorEmail ? comment.authorEmail === currentUser.email : comment.author === currentUser.name;
+    const isPostOwner = post.posterEmail === currentUser.email;
+
+    if (!isCommentOwner && !isPostOwner && !isAdmin()) {
+        showToast("You do not have permission to remove this comment.");
+        return;
+    }
+
+    const bodyEl = document.getElementById(`comment-body-${postId}-${commentIndex}`);
+    if (!bodyEl) return;
+
+    const promptText = isAdmin() && !isCommentOwner && !isPostOwner
+        ? "Remove this comment for violating Terms & Conditions?"
+        : "Remove this comment?";
+
+    bodyEl.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.35rem; flex-wrap:wrap;">
+        <span style="font-size:0.85rem; color:#800000; font-weight:600;">${promptText}</span>
+        <div style="display:flex; gap:0.35rem;">
+          <button type="button" class="btn btn-danger btn-sm" onclick="confirmRemoveComment('${escapeHtml(postId)}', ${commentIndex})">Confirm</button>
+          <button type="button" class="btn btn-outline-maroon btn-sm" onclick="cancelInlineComment('${escapeHtml(postId)}')">Cancel</button>
+        </div>
+      </div>
+    `;
+}
+
+function confirmRemoveComment(postId, commentIndex) {
+    const post = posts.find(p => p.id === postId);
+    if (!post || !post.comments || !post.comments[commentIndex]) return;
+
+    post.comments.splice(commentIndex, 1);
+    saveState();
+    renderFeed();
+
+    const sec = document.getElementById("comments-" + postId);
+    if (sec) sec.classList.add("open");
+    showToast("Comment removed.");
 }
 
 function openContactModal(postId) {
@@ -1057,6 +1230,12 @@ function handleSendMeetupRequest(event) {
 }
 
 function openReportModal(postId) {
+    if (!currentUser) {
+        showToast("Please sign in or sign up to report a listing.");
+
+        return;
+    }
+
     const post = posts.find(p => p.id === postId);
     if (!post) return;
     document.getElementById("reportPostId").value = postId;
@@ -1070,6 +1249,11 @@ function closeReportModal() {
 
 function handleSubmitReport(event) {
     event.preventDefault();
+    if (!currentUser) {
+        showToast("Please sign in or sign up to submit a report.");
+        closeReportModal();
+        return;
+    }
     const postId = document.getElementById("reportPostId").value;
     const post = posts.find(p => p.id === postId);
     const reason = document.getElementById("reportReason").value;
@@ -1651,9 +1835,22 @@ document.addEventListener("DOMContentLoaded", () => {
     loadFromLocal();
     renderPresetAvatarSelectors();
     updateAuthUI();
-    renderFeed();
+
+    const savedPage = readLocal("pup_lf_current_page_v2", "home");
+    const safePage = ((savedPage === "admin" || savedPage === "archived") && !isAdmin())
+        ? "home"
+        : savedPage;
+
+    if (safePage && safePage !== "home") {
+        navigateTo(safePage);
+    } else {
+        renderFeed();
+    }
+
     syncStateWithServer();
 });
+
+
 
 let selectedLocationZones = [];
 

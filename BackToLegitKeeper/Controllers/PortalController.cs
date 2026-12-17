@@ -60,7 +60,10 @@ public class PortalController : Controller
         {
             return BadRequest(new { ok = false, message = "Please fill in all required item details." });
         }
-
+        if (!DateTime.TryParse(post.Date, out var parsedDate) || parsedDate.Year != DateTime.Now.Year)
+        {
+            return BadRequest(new { ok = false, message = $"Post date must be within the current year ({DateTime.Now.Year})." });
+        }
         bool allowFallback = string.Equals(post.Type, "found", StringComparison.OrdinalIgnoreCase);
         if (!ContactValidationHelper.IsValidContactDetail(post.Contact, allowFallback))
         {

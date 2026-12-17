@@ -1,24 +1,17 @@
-﻿using System.Text.Json;
+﻿using BackToLegitKeeper.Data;
 using BackToLegitKeeper.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BackToLegitKeeper.Controllers;
 
 public class PortalController : Controller
 {
-    private readonly string _stateFilePath;
-    private static readonly object FileLock = new();
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true
-    };
+    private readonly ApplicationDbContext _db;
 
-    public PortalController(IWebHostEnvironment env)
+    public PortalController(ApplicationDbContext db)
     {
-        var dataFolder = Path.Combine(env.ContentRootPath, "App_Data");
-        Directory.CreateDirectory(dataFolder);
-        _stateFilePath = Path.Combine(dataFolder, "portal-state.json");
+        _db = db;
     }
 
     [HttpGet]
@@ -28,21 +21,45 @@ public class PortalController : Controller
     }
 
     [HttpGet]
-    public IActionResult GetState()
+    public async Task<IActionResult> GetState()
     {
-        lock (FileLock)
+        var users = await _db.Users.AsNoTracking().ToListAsync();
+        var posts = await _db.Posts.AsNoTracking().ToListAsync();
+        var archived = await _db.ArchivedItems.AsNoTracking().ToListAsync();
+        var reports = await _db.FlagReports.AsNoTracking().ToListAsync();
+        var meetups = await _db.MeetupRequests.AsNoTracking().ToListAsync();
+        var notifications = await _db.Notifications.AsNoTracking().ToListAsync();
+        var qrTags = await _db.QrTags.AsNoTracking().ToListAsync();
+
+        bool hasSavedState =
+            users.Count > 0 ||
+            posts.Count > 0 ||
+            archived.Count > 0 ||
+            reports.Count > 0 ||
+            meetups.Count > 0 ||
+            notifications.Count > 0 ||
+            qrTags.Count > 0;
+
+        if (!hasSavedState)
         {
-            if (!System.IO.File.Exists(_stateFilePath))
-            {
-                return Ok(new { hasSavedState = false });
-            }
-
-            var json = System.IO.File.ReadAllText(_stateFilePath);
-            var snapshot = JsonSerializer.Deserialize<PortalStateSnapshot>(json, JsonOptions);
-            return Ok(new { hasSavedState = snapshot is not null, state = snapshot });
+            return Ok(new { hasSavedState = false });
         }
-    }
 
+        var snapshot = new PortalStateSnapshot
+        {
+            Users = users,
+            Posts = posts,
+            Archived = archived,
+            Reports = reports,
+            Meetups = meetups,
+            Notifications = notifications,
+            QrTags = qrTags,
+            CurrentUserEmail = Request.Cookies["BalikUserEmail"]
+        };
+
+    
+        return Ok(new { hasSavedState = true, state = snapshot });
+    }
 
     [HttpPost]
     public IActionResult ValidatePost([FromBody] LostFoundPost post)
@@ -75,100 +92,143 @@ public class PortalController : Controller
     }
 
     [HttpPost]
-    public IActionResult SaveState([FromBody] PortalStateSnapshot snapshot)
+    public async Task<IActionResult> SaveState([FromBody] PortalStateSnapshot snapshot)
     {
         if (snapshot is null)
         {
             return BadRequest(new { ok = false, message = "Invalid state payload." });
         }
 
-        lock (FileLock)
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        // Replace current tables cleanly with the latest snapshot
+        _db.Users.RemoveRange(await _db.Users.ToListAsync());
+        _db.Posts.RemoveRange(await _db.Posts.ToListAsync());
+        _db.ArchivedItems.RemoveRange(await _db.ArchivedItems.ToListAsync());
+        _db.FlagReports.RemoveRange(await _db.FlagReports.ToListAsync());
+        _db.MeetupRequests.RemoveRange(await _db.MeetupRequests.ToListAsync());
+        _db.Notifications.RemoveRange(await _db.Notifications.ToListAsync());
+        _db.QrTags.RemoveRange(await _db.QrTags.ToListAsync());
+
+        await _db.SaveChangesAsync();
+
+        // Deduplicate by primary key in case the frontend sent duplicates
+        var distinctUsers = (snapshot.Users ?? new())
+            .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+            .GroupBy(u => u.Email.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var u = g.First();
+                u.Email = u.Email.Trim();
+                return u;
+            })
+            .ToList();
+
+        var distinctPosts = (snapshot.Posts ?? new())
+            .Where(p => !string.IsNullOrWhiteSpace(p.Id))
+            .GroupBy(p => p.Id.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var p = g.First();
+                p.Id = p.Id.Trim();
+                p.Comments ??= new List<PostComment>();
+                return p;
+            })
+            .ToList();
+
+        var distinctQrTags = (snapshot.QrTags ?? new())
+            .Where(q => !string.IsNullOrWhiteSpace(q.TagId))
+            .GroupBy(q => q.TagId.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var q = g.First();
+                q.TagId = q.TagId.Trim();
+                return q;
+            })
+            .ToList();
+
+        if (distinctUsers.Count > 0) await _db.Users.AddRangeAsync(distinctUsers);
+        if (distinctPosts.Count > 0) await _db.Posts.AddRangeAsync(distinctPosts);
+        if (snapshot.Archived?.Count > 0) await _db.ArchivedItems.AddRangeAsync(snapshot.Archived);
+        if (snapshot.Reports?.Count > 0) await _db.FlagReports.AddRangeAsync(snapshot.Reports);
+        if (snapshot.Meetups?.Count > 0) await _db.MeetupRequests.AddRangeAsync(snapshot.Meetups);
+        if (snapshot.Notifications?.Count > 0) await _db.Notifications.AddRangeAsync(snapshot.Notifications);
+        if (distinctQrTags.Count > 0) await _db.QrTags.AddRangeAsync(distinctQrTags);
+
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        if (string.IsNullOrWhiteSpace(snapshot.CurrentUserEmail))
         {
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-            System.IO.File.WriteAllText(_stateFilePath, json);
+            Response.Cookies.Delete("BalikUserEmail");
+        }
+        else
+        {
+            Response.Cookies.Append("BalikUserEmail", snapshot.CurrentUserEmail.Trim(), new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddDays(7)
+            });
         }
 
         return Ok(new { ok = true });
     }
 
-
-    private PortalStateSnapshot LoadSnapshotUnsafe()
-    {
-        if (!System.IO.File.Exists(_stateFilePath))
-        {
-            return new PortalStateSnapshot();
-        }
-
-        var json = System.IO.File.ReadAllText(_stateFilePath);
-        return JsonSerializer.Deserialize<PortalStateSnapshot>(json, JsonOptions) ?? new PortalStateSnapshot();
-    }
-
     [HttpPost]
-    public IActionResult RegisterQrTag([FromBody] QrTag tag)
+    public async Task<IActionResult> RegisterQrTag([FromBody] QrTag tag)
     {
         if (tag is null || string.IsNullOrWhiteSpace(tag.TagId))
         {
             return BadRequest(new { ok = false, message = "Tag ID is required." });
         }
 
-        lock (FileLock)
+        var cleanId = tag.TagId.Trim();
+        var existing = await _db.QrTags
+            .FirstOrDefaultAsync(t => t.TagId.ToLower() == cleanId.ToLower());
+
+        if (existing is not null)
         {
-            var snapshot = LoadSnapshotUnsafe();
-            snapshot.QrTags ??= new List<QrTag>();
-
-            var existingIndex = snapshot.QrTags.FindIndex(t =>
-                string.Equals(t.TagId, tag.TagId.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            var normalizedTag = new QrTag
+            existing.ItemName = tag.ItemName?.Trim() ?? "";
+            existing.Note = tag.Note?.Trim() ?? "";
+            existing.OwnerEmail = tag.OwnerEmail?.Trim() ?? "";
+            existing.OwnerName = tag.OwnerName?.Trim() ?? "";
+        }
+        else
+        {
+            existing = new QrTag
             {
-                TagId = tag.TagId.Trim(),
+                TagId = cleanId,
                 ItemName = tag.ItemName?.Trim() ?? "",
                 Note = tag.Note?.Trim() ?? "",
                 OwnerEmail = tag.OwnerEmail?.Trim() ?? "",
                 OwnerName = tag.OwnerName?.Trim() ?? ""
             };
-
-            if (existingIndex >= 0)
-            {
-                snapshot.QrTags[existingIndex] = normalizedTag;
-            }
-            else
-            {
-                snapshot.QrTags.Add(normalizedTag);
-            }
-
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-            System.IO.File.WriteAllText(_stateFilePath, json);
-
-            return Ok(new { ok = true, tag = normalizedTag });
+            await _db.QrTags.AddAsync(existing);
         }
+
+        await _db.SaveChangesAsync();
+        return Ok(new { ok = true, tag = existing });
     }
 
     [HttpGet]
-    public IActionResult LookupQrTag([FromQuery] string tagId)
+    public async Task<IActionResult> LookupQrTag([FromQuery] string tagId)
     {
         if (string.IsNullOrWhiteSpace(tagId))
         {
             return BadRequest(new { ok = false, message = "Please provide a QR Tag ID." });
         }
 
-        lock (FileLock)
+        var cleanId = tagId.Trim();
+        var match = await _db.QrTags
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.TagId.ToLower() == cleanId.ToLower());
+
+        if (match is null)
         {
-            var snapshot = LoadSnapshotUnsafe();
-            var match = snapshot.QrTags?.FirstOrDefault(t =>
-                string.Equals(t.TagId, tagId.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            if (match is null)
-            {
-                return NotFound(new { ok = false, message = "QR tag not found in registered records." });
-            }
-
-            return Ok(new { ok = true, tag = match });
+            return NotFound(new { ok = false, message = "QR tag not found in registered records." });
         }
+
+        return Ok(new { ok = true, tag = match });
     }
-
-
-
-
-
 }

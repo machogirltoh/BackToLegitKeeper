@@ -16,6 +16,7 @@ public class UserAccount
 public class PostComment
 {
     public string Author { get; set; } = string.Empty;
+    public string AuthorEmail { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
     public string CreatedAt { get; set; } = string.Empty;
 }
@@ -71,6 +72,8 @@ public class MeetupRequest
     public string PostId { get; set; } = string.Empty;
     public string PostTitle { get; set; } = string.Empty;
     public string SenderName { get; set; } = string.Empty;
+    public string SenderEmail { get; set; } = string.Empty;
+    public string SenderAvatar { get; set; } = string.Empty;
     public string SenderContact { get; set; } = string.Empty;
     public string MeetupPlace { get; set; } = string.Empty;
     public string MeetupDateTime { get; set; } = string.Empty;
@@ -86,6 +89,12 @@ public class PortalNotification
     public string Message { get; set; } = string.Empty;
     public string CreatedAt { get; set; } = string.Empty;
     public bool Read { get; set; }
+    public string RecipientEmail { get; set; } = string.Empty;
+    public List<string> RecipientEmails { get; set; } = new();
+    public string TargetRole { get; set; } = string.Empty;
+    public string ActorEmail { get; set; } = string.Empty;
+    public string PostId { get; set; } = string.Empty;
+    public string MeetupId { get; set; } = string.Empty;
 }
 
 public class PortalStateSnapshot

@@ -116,6 +116,82 @@ public class PortalController : Controller
             await _context.SaveChangesAsync();
         }
 
+        // 3. Sync meetup requests to SQL Server (BalikDb)
+        if (state.Meetups != null)
+        {
+            foreach (var incomingMeetup in state.Meetups)
+            {
+                if (string.IsNullOrWhiteSpace(incomingMeetup.Id)) continue;
+                var existingMeetup = await _context.MeetupRequests
+                    .FirstOrDefaultAsync(m => m.Id == incomingMeetup.Id);
+
+                if (existingMeetup == null)
+                {
+                    _context.MeetupRequests.Add(incomingMeetup);
+                }
+                else
+                {
+                    existingMeetup.PostId = incomingMeetup.PostId;
+                    existingMeetup.PostTitle = incomingMeetup.PostTitle;
+                    existingMeetup.SenderName = incomingMeetup.SenderName;
+                    existingMeetup.SenderEmail = incomingMeetup.SenderEmail;
+                    existingMeetup.SenderAvatar = incomingMeetup.SenderAvatar;
+                    existingMeetup.SenderContact = incomingMeetup.SenderContact;
+                    existingMeetup.MeetupPlace = incomingMeetup.MeetupPlace;
+                    existingMeetup.MeetupDateTime = incomingMeetup.MeetupDateTime;
+                    existingMeetup.Message = incomingMeetup.Message;
+                    existingMeetup.SentAt = incomingMeetup.SentAt;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+        // 4. Sync notifications to SQL Server (BalikDb)
+        if (state.Notifications != null)
+        {
+            var incomingIds = state.Notifications
+                .Where(n => !string.IsNullOrWhiteSpace(n.Id))
+                .Select(n => n.Id)
+                .ToHashSet();
+
+            var toRemove = await _context.Notifications
+                .Where(n => !incomingIds.Contains(n.Id))
+                .ToListAsync();
+            if (toRemove.Count > 0)
+            {
+                _context.Notifications.RemoveRange(toRemove);
+            }
+
+            foreach (var incomingNotif in state.Notifications)
+            {
+                if (string.IsNullOrWhiteSpace(incomingNotif.Id)) continue;
+                var existingNotif = await _context.Notifications
+                    .FirstOrDefaultAsync(n => n.Id == incomingNotif.Id);
+
+                if (existingNotif == null)
+                {
+                    _context.Notifications.Add(incomingNotif);
+                }
+                else
+                {
+                    existingNotif.Type = incomingNotif.Type;
+                    existingNotif.Title = incomingNotif.Title;
+                    existingNotif.Message = incomingNotif.Message;
+                    existingNotif.CreatedAt = incomingNotif.CreatedAt;
+                    existingNotif.Read = incomingNotif.Read;
+                    existingNotif.RecipientEmail = incomingNotif.RecipientEmail;
+                    existingNotif.RecipientEmails = incomingNotif.RecipientEmails ?? new List<string>();
+                    existingNotif.TargetRole = incomingNotif.TargetRole;
+                    existingNotif.ActorEmail = incomingNotif.ActorEmail;
+                    existingNotif.PostId = incomingNotif.PostId;
+                    existingNotif.MeetupId = incomingNotif.MeetupId;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
         return Ok(new { success = true });
     }
 

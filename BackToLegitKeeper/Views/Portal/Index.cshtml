@@ -905,6 +905,21 @@
     </div>
 </div>
 
+<!-- Meetup Request Details Modal -->
+<div id="meetupDetailsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="meetupDetailsTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="meetupDetailsTitle" class="card-title">Meetup Request Details</h3>
+            <button type="button" class="close-modal-btn" onclick="closeMeetupDetailsModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <div id="meetupDetailsBody"></div>
+        <div class="modal-footer" style="margin-top:1rem;">
+            <button type="button" class="btn btn-outline-maroon" onclick="closeMeetupDetailsModal()">Close</button>
+            <button type="button" id="meetupDetailsViewPostBtn" class="btn btn-maroon">View Post</button>
+        </div>
+    </div>
+</div>
+
 <!-- PAGE 8: QR TAGS & SCANNER -->
 <section id="page-qr" class="page">
     <div class="card" style="max-width:780px; margin:0 auto;">
@@ -939,7 +954,12 @@
             </div>
 
             <div id="qrCameraMethodBox" style="display:none; margin-bottom:1rem;">
-                <video id="qrCameraVideo" style="display:none; width:100%; max-height:240px; border-radius:8px; background:#000;" playsinline></video>
+                <video id="qrCameraVideo" style="display:none; width:100%; max-height:280px; border-radius:8px; background:#000; object-fit:cover;" playsinline muted autoplay></video>
+                <div style="margin-top:0.6rem; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+                    <label for="qrCameraCaptureInput" class="btn btn-outline-maroon btn-sm" style="margin:0; cursor:pointer;">Take Photo of QR Code</label>
+                    <input type="file" id="qrCameraCaptureInput" accept="image/*" capture="environment" style="display:none;" onchange="handleQrImageUpload(event)" />
+                    <span style="font-size:0.78rem; color:var(--text-muted);">If live camera is blocked on HTTP, tap "Take Photo of QR Code".</span>
+                </div>
             </div>
 
             <div id="qrPasteMethodBox" class="form-grid-2">

@@ -705,6 +705,38 @@ body {
     margin-bottom: 0.85rem;
 }
 
+.item-photo-wrap {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    margin-bottom: 0.85rem;
+    cursor: pointer;
+}
+
+.item-photo-wrap .item-photo {
+    display: block;
+    margin-bottom: 0;
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.item-photo-blurred {
+    filter: blur(7px);
+    transform: scale(1.04);
+}
+
+.item-photo-hint {
+    position: absolute;
+    bottom: 0.6rem;
+    right: 0.6rem;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
 .attr-tags {
     display: flex;
     flex-wrap: wrap;

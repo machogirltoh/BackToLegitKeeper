@@ -47,7 +47,8 @@ const STORAGE_KEYS = {
     NOTIFS: "pup_lf_notifications_v2",
     USER: "pup_lf_current_user_v2",
     USERS: "pup_lf_users_v2",
-    MEETUPS: "pup_lf_meetups_v2"
+    MEETUPS: "pup_lf_meetups_v2",
+    CURRENT_PAGE: "pup_lf_current_page_v2"
 };
 
 const INITIAL_USERS = [
@@ -96,7 +97,7 @@ const INITIAL_POSTS = [
         posterAvatar: makeAvatarSvg("CS", "#660000", "#FFD700"),
         approvalStatus: "approved",
         comments: [
-            { author: "Joaquin Mendoza", text: "Saw someone carrying a similar tumbler near the 3rd floor earlier.", createdAt: "Apr 8, 4:15 PM" }
+            { author: "Joaquin Mendoza", authorEmail: "jmendoza.pup@example.com", text: "Saw someone carrying a similar tumbler near the 3rd floor earlier.", createdAt: "Apr 8, 4:15 PM" }
         ]
     },
     {
@@ -171,7 +172,11 @@ const INITIAL_NOTIFS = [
         title: "Item Claimed & Archived",
         message: "Leather Cardholder with Commuter Pass was marked Claimed and moved to Archive.",
         createdAt: "Apr 5, 2026",
-        read: false
+        read: false,
+        recipientEmails: ["csantos.pup@example.com", "jmendoza.pup@example.com"],
+        targetRole: "",
+        actorEmail: "admin@pup.edu.ph",
+        postId: ""
     },
     {
         id: "notif-2",
@@ -179,7 +184,12 @@ const INITIAL_NOTIFS = [
         title: "Listing Flagged for Review",
         message: "Asking: Black Foldable Umbrella & Pouch received a user report.",
         createdAt: "Apr 7, 2026",
-        read: false
+        read: false,
+        recipientEmail: "",
+        recipientEmails: [],
+        targetRole: "admin",
+        actorEmail: "csantos.pup@example.com",
+        postId: "post-102"
     }
 ];
 
@@ -193,6 +203,7 @@ let meetups = [];
 let currentPostMode = "found";
 let uploadedPostPhotoData = "";
 let selectedRegAvatar = PRESET_AVATARS[0].url;
+const openCommentPostIds = new Set();
 let uploadedClaimProofData = "";
 let activeContactPost = null;
 let pendingAdminAction = null;
@@ -363,13 +374,27 @@ function navigateTo(pageName) {
         pageName = "auth";
     }
 
-    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
     const target = document.getElementById("page-" + pageName);
-    if (target) target.classList.add("active");
+    if (!target) {
+        pageName = "home";
+    }
+
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    const resolvedTarget = document.getElementById("page-" + pageName);
+    if (resolvedTarget) resolvedTarget.classList.add("active");
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.page === pageName);
     });
+
+    try {
+        localStorage.setItem(STORAGE_KEYS.CURRENT_PAGE, pageName);
+        if (window.location.hash !== "#" + pageName) {
+            history.replaceState(null, "", "#" + pageName);
+        }
+    } catch {
+        // Ignore storage errors
+    }
 
     if (pageName === "feed") renderFeed();
     if (pageName === "post") updatePostFormUserContext();
@@ -886,7 +911,11 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
 
 
     posts.unshift(newPost);
-    addNotification("approval", "New Post Pending Approval", `"${title}" was submitted for admin approval.`);
+    addNotification("approval", "New Post Pending Approval", `"${title}" was submitted for admin approval.`, {
+        targetRole: "admin",
+        actorEmail: realEmail,
+        postId: newPost.id
+    });
     saveState();
 
     event.target.reset();
@@ -980,7 +1009,11 @@ function renderFeed() {
         <h3 class="post-title">${escapeHtml(post.title)}</h3>
         <p class="post-desc">${escapeHtml(post.description)}</p>
 
-         ${post.photo ? `<img class="item-photo ${post.type === "found" ? "item-photo-blurred" : ""}" src="${post.photo}" alt="${escapeHtml(post.title)}" />` : ""}
+         ${post.photo ? `
+         <div class="item-photo-wrap" onclick="openFeedPhotoModal('${escapeHtml(post.id)}')" title="Click to view full photo">
+           <img class="item-photo ${post.type === "found" ? "item-photo-blurred" : ""}" src="${post.photo}" alt="${escapeHtml(post.title)}" />
+           <span class="item-photo-hint">${post.type === "found" ? "Partially blurred • Click to view full photo" : "Click to view full photo"}</span>
+         </div>` : ""}
 
         <div class="found-spot-banner">
           <strong>${post.type === "found" ? "Where Found:" : "Where Last Seen:"}</strong> ${escapeHtml(post.whereFound)}
@@ -1007,7 +1040,7 @@ function renderFeed() {
           ` : ""}
         </div>
 
-        <div class="comments-section" id="comments-${escapeHtml(post.id)}">
+        <div class="comments-section ${openCommentPostIds.has(post.id) ? "open" : ""}" id="comments-${escapeHtml(post.id)}">
           <div id="comments-list-${escapeHtml(post.id)}">${commentsHtml}</div>
           <form class="comment-form" onsubmit="handleAddComment(event, '${escapeHtml(post.id)}')">
             <input type="text" class="form-control" id="comment-input-${escapeHtml(post.id)}" required placeholder="Write a helpful comment or question..." />
@@ -1021,7 +1054,14 @@ function renderFeed() {
 
 function toggleComments(postId) {
     const sec = document.getElementById("comments-" + postId);
-    if (sec) sec.classList.toggle("open");
+    if (!sec) return;
+    const willOpen = !sec.classList.contains("open");
+    sec.classList.toggle("open", willOpen);
+    if (willOpen) {
+        openCommentPostIds.add(postId);
+    } else {
+        openCommentPostIds.delete(postId);
+    }
 }
 
 function handleAddComment(event, postId) {
@@ -1034,17 +1074,32 @@ function handleAddComment(event, postId) {
     if (!post) return;
 
     const author = currentUser ? currentUser.name : "Iskolar Visitor";
+    const authorEmail = currentUser ? currentUser.email : "";
     const createdAt = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
     post.comments = post.comments || [];
-    post.comments.push({ author, text, createdAt });
+    post.comments.push({ author, authorEmail, text, createdAt });
     input.value = "";
 
-    addNotification("comment", "New Comment on Listing", `${author} commented on "${post.title}": "${text}"`);
+    const associatedEmails = [
+        post.posterEmail,
+        ...post.comments.map(c => c.authorEmail)
+    ].filter(Boolean);
+
+    addNotification(
+        "comment",
+        "New Comment on Listing",
+        `${author} commented on "${post.title}": "${text}"`,
+        {
+            recipientEmails: associatedEmails,
+            actorEmail: authorEmail,
+            postId: post.id
+        }
+    );
+
+    openCommentPostIds.add(postId);
     saveState();
     renderFeed();
-    const sec = document.getElementById("comments-" + postId);
-    if (sec) sec.classList.add("open");
 }
 
 function openContactModal(postId) {
@@ -1077,6 +1132,8 @@ function handleSendMeetupRequest(event) {
         postId: activeContactPost.id,
         postTitle: activeContactPost.title,
         senderName: document.getElementById("senderName").value.trim(),
+        senderEmail: currentUser ? currentUser.email : "",
+        senderAvatar: currentUser ? (currentUser.avatar || PRESET_AVATARS[0].url) : ANONYMOUS_AVATAR,
         senderContact: document.getElementById("senderContact").value.trim(),
         meetupPlace: document.getElementById("meetupPlace").value.trim(),
         meetupDateTime: document.getElementById("meetupDateTime").value,
@@ -1085,7 +1142,12 @@ function handleSendMeetupRequest(event) {
     };
 
     meetups.push(req);
-    addNotification("meetup", "Meetup Request Sent", `${req.senderName} proposed a meetup at ${req.meetupPlace} for "${req.postTitle}".`);
+    addNotification("meetup", "Meetup Request Received", `${req.senderName} requested a meetup at your post "${req.postTitle}".`, {
+        recipientEmail: activeContactPost.posterEmail || "",
+        actorEmail: currentUser ? currentUser.email : "",
+        postId: activeContactPost.id,
+        meetupId: req.id
+    });
     saveState();
     document.getElementById("meetupForm").reset();
     closeContactModal();
@@ -1122,7 +1184,11 @@ function handleSubmitReport(event) {
         status: "Open"
     });
 
-    addNotification("report", "Listing Reported", `"${post ? post.title : postId}" flagged for ${reason} by ${reportedBy}.`);
+    addNotification("report", "Listing Reported", `"${post ? post.title : postId}" flagged for ${reason} by ${reportedBy}.`, {
+        targetRole: "admin",
+        actorEmail: currentUser ? currentUser.email : "",
+        postId: post ? post.id : postId
+    });
     saveState();
     event.target.reset();
     closeReportModal();
@@ -1232,7 +1298,11 @@ function approvePost(postId) {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
     post.approvalStatus = "approved";
-    addNotification("approval", "Post Approved", `"${post.title}" is now live on the feed.`);
+    addNotification("approval", "Post Approved", `"${post.title}" is now live on the feed.`, {
+        recipientEmail: post.posterEmail || "",
+        actorEmail: currentUser ? currentUser.email : "",
+        postId: post.id
+    });
     saveState();
     renderAdminDashboard();
     renderFeed();
@@ -1400,7 +1470,11 @@ function handleConfirmClaimArchive(event) {
     posts = posts.filter(p => p.id !== postId);
     reports = reports.filter(r => r.postId !== postId);
 
-    addNotification("claim", "Item Archived", `"${post.title}" (${status}) archived with owner ${ownerName}.`);
+    const matchedOwner = users.find(u => (u.name || "").trim().toLowerCase() === ownerName.toLowerCase());
+    addNotification("claim", "Item Archived", `"${post.title}" (${status}) archived with owner ${ownerName}.`, {
+        recipientEmails: [post.posterEmail, matchedOwner ? matchedOwner.email : ""].filter(Boolean),
+        actorEmail: currentUser ? currentUser.email : ""
+    });
     saveState();
     closeClaimArchiveModal();
     renderAdminDashboard();
@@ -1458,7 +1532,20 @@ function handleArchiveRowProofUpload(event, archiveId) {
 
 function viewProofPhoto(src, title) {
     document.getElementById("proofViewerTitle").textContent = "Proof Photo — " + title;
-    document.getElementById("proofViewerImg").src = src;
+    const img = document.getElementById("proofViewerImg");
+    img.classList.remove("item-photo-blurred");
+    img.src = src;
+    document.getElementById("proofViewerModal").classList.add("open");
+}
+
+function openFeedPhotoModal(postId) {
+    const post = posts.find(p => p.id === postId);
+    if (!post || !post.photo) return;
+    document.getElementById("proofViewerTitle").textContent = post.title || "Item Photo";
+    const img = document.getElementById("proofViewerImg");
+    img.classList.toggle("item-photo-blurred", post.type === "found");
+    img.src = post.photo;
+    img.alt = post.title || "Item photo";
     document.getElementById("proofViewerModal").classList.add("open");
 }
 
@@ -1555,6 +1642,147 @@ function deleteUserByEmail(email) {
     renderAdminDashboard();
     showToast("User account deleted.");
 }
+function getNotificationsForCurrentUser() {
+    if (!currentUser || !currentUser.email) return [];
+    const myEmail = currentUser.email.trim().toLowerCase();
+
+    return notifications.filter(n => {
+        const actor = (n.actorEmail || "").trim().toLowerCase();
+        if (actor && actor === myEmail) return false;
+
+        const singleRecipient = (n.recipientEmail || "").trim().toLowerCase();
+        const multiRecipients = Array.isArray(n.recipientEmails)
+            ? n.recipientEmails.map(e => (e || "").trim().toLowerCase())
+            : [];
+
+        const matchesEmail = singleRecipient === myEmail || multiRecipients.includes(myEmail);
+        const matchesRole = n.targetRole === "admin" && isAdmin();
+
+        return matchesEmail || matchesRole;
+    });
+}
+
+function openNotificationTarget(notifId) {
+    const n = notifications.find(item => item.id === notifId);
+    if (!n) return;
+
+    n.read = true;
+    saveState();
+    updateBadges();
+
+    if (n.type === "meetup" && n.meetupId) {
+        renderNotificationsPage();
+        openMeetupDetailsModal(n.meetupId, n.postId);
+        return;
+    }
+
+    if (!n.postId) {
+        renderNotificationsPage();
+        return;
+    }
+
+    const post = posts.find(p => p.id === n.postId && p.approvalStatus === "approved");
+    if (!post) {
+        renderNotificationsPage();
+        showToast("This post is no longer available on the feed.");
+        return;
+    }
+
+    if (n.type === "comment") {
+        openCommentPostIds.add(post.id);
+    }
+
+    navigateTo("feed");
+
+    setTimeout(() => {
+        const postEl = document.getElementById("post-" + post.id);
+        if (postEl) {
+            postEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        if (n.type === "comment") {
+            const sec = document.getElementById("comments-" + post.id);
+            if (sec) sec.classList.add("open");
+        }
+    }, 60);
+}
+
+function openMeetupDetailsModal(meetupId, fallbackPostId) {
+    const req = meetups.find(m => m.id === meetupId);
+    const modal = document.getElementById("meetupDetailsModal");
+    const body = document.getElementById("meetupDetailsBody");
+    const viewPostBtn = document.getElementById("meetupDetailsViewPostBtn");
+    if (!modal || !body) return;
+
+    if (!req) {
+        showToast("Meetup request details could not be found.");
+        return;
+    }
+
+    const senderProfile = req.senderEmail
+        ? users.find(u => (u.email || "").trim().toLowerCase() === req.senderEmail.trim().toLowerCase())
+        : null;
+    const avatarUrl = (senderProfile && senderProfile.avatar) || req.senderAvatar || ANONYMOUS_AVATAR;
+    const displayName = (senderProfile && senderProfile.name) || req.senderName || "Iskolar Visitor";
+    const displayEmail = (senderProfile && senderProfile.email) || req.senderEmail || "";
+    const displayContact = req.senderContact || (senderProfile && senderProfile.contact) || "Not provided";
+
+    let formattedDateTime = req.meetupDateTime || "Not specified";
+    if (req.meetupDateTime) {
+        const parsed = new Date(req.meetupDateTime);
+        if (!Number.isNaN(parsed.getTime())) {
+            formattedDateTime = parsed.toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit"
+            });
+        }
+    }
+
+    body.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.75rem; padding:0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm); margin-bottom:0.9rem;">
+        <img class="pp-avatar" src="${avatarUrl}" alt="${escapeHtml(displayName)}" />
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(displayName)}</div>
+          ${displayEmail ? `<div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(displayEmail)}</div>` : ""}
+          <div style="font-size:0.84rem; margin-top:0.2rem;"><strong>Contact:</strong> ${escapeHtml(displayContact)}</div>
+        </div>
+      </div>
+      <div style="display:grid; gap:0.55rem; font-size:0.88rem;">
+        <div><strong>Post:</strong> ${escapeHtml(req.postTitle || "Lost/Found Listing")}</div>
+        <div><strong>Meetup Spot:</strong> ${escapeHtml(req.meetupPlace || "Not specified")}</div>
+        <div><strong>Proposed Date &amp; Time:</strong> ${escapeHtml(formattedDateTime)}</div>
+        <div style="background:var(--bg-subtle); padding:0.65rem 0.75rem; border-radius:var(--radius-sm);">
+          <div style="font-weight:600; margin-bottom:0.2rem;">Message / Verification Note</div>
+          <div>${escapeHtml(req.message || "No message provided.")}</div>
+        </div>
+        ${req.sentAt ? `<div style="font-size:0.76rem; color:var(--text-muted);">Sent: ${escapeHtml(req.sentAt)}</div>` : ""}
+      </div>
+    `;
+
+    const targetPostId = req.postId || fallbackPostId || "";
+    const targetPost = targetPostId ? posts.find(p => p.id === targetPostId && p.approvalStatus === "approved") : null;
+    if (viewPostBtn) {
+        viewPostBtn.style.display = targetPost ? "" : "none";
+        viewPostBtn.onclick = () => {
+            closeMeetupDetailsModal();
+            navigateTo("feed");
+            setTimeout(() => {
+                const postEl = document.getElementById("post-" + targetPost.id);
+                if (postEl) postEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 60);
+        };
+    }
+
+    modal.classList.add("open");
+}
+
+function closeMeetupDetailsModal() {
+    const modal = document.getElementById("meetupDetailsModal");
+    if (modal) modal.classList.remove("open");
+}
+
 function renderNotificationsPage() {
     const loggedInBox = document.getElementById("notificationsLoggedInView");
     const guestBox = document.getElementById("notificationsGuestView");
@@ -1571,28 +1799,50 @@ function renderNotificationsPage() {
     if (guestBox) guestBox.style.display = "none";
     if (!container) return;
 
-    if (notifications.length === 0) {
+    const userNotifs = getNotificationsForCurrentUser();
+    if (userNotifs.length === 0) {
         container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:1rem;">No notifications yet.</div>`;
         return;
     }
 
-    container.innerHTML = notifications.map(n => `
-      <div class="notif-item ${n.read ? "" : "unread"}" style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; padding:0.75rem 0.9rem; border-bottom:1px solid var(--border-soft, #e5e7eb);">
+    container.innerHTML = userNotifs.map(n => {
+        const isMeetup = n.type === "meetup" && Boolean(n.meetupId);
+        const hasTarget = isMeetup || Boolean(n.postId);
+        const actionHint = isMeetup ? "Click to view meetup details" : "Click to view post";
+        return `
+      <div class="notif-item ${n.read ? "" : "unread"}"
+           ${hasTarget ? `onclick="openNotificationTarget('${escapeHtml(n.id)}')"` : ""}
+           style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; padding:0.75rem 0.9rem; border-bottom:1px solid var(--border-soft, #e5e7eb); ${hasTarget ? "cursor:pointer;" : ""}">
         <div>
           <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.title || "Notification")}</div>
           <div style="font-size:0.84rem; color:var(--text-muted); margin-top:0.15rem;">${escapeHtml(n.message || "")}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${escapeHtml(n.createdAt || "")}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">
+            ${escapeHtml(n.createdAt || "")}${hasTarget ? ` &bull; <span style="color:var(--maroon, #660000); font-weight:600;">${actionHint}</span>` : ""}
+          </div>
         </div>
-        <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+        <div style="display:flex; gap:0.35rem; flex-shrink:0;" onclick="event.stopPropagation()">
           ${!n.read
             ? `<button class="btn btn-outline-maroon btn-sm" onclick="markNotificationRead('${escapeHtml(n.id)}')">Mark Read</button>`
             : `<span style="font-size:0.76rem; color:var(--text-muted); padding:0.2rem 0.4rem;">Read</span>`}
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
 }
 
-function addNotification(type, title, message) {
+function addNotification(type, title, message, options = {}) {
+    const actorEmail = (options.actorEmail || "").trim().toLowerCase();
+    const recipientEmail = (options.recipientEmail || "").trim().toLowerCase();
+    const recipientEmails = Array.isArray(options.recipientEmails)
+        ? [...new Set(options.recipientEmails.map(e => (e || "").trim().toLowerCase()).filter(e => e && e !== actorEmail))]
+        : [];
+    const targetRole = options.targetRole || "";
+    const postId = options.postId || "";
+    const meetupId = options.meetupId || "";
+
+    const hasRecipient = (recipientEmail && recipientEmail !== actorEmail) || recipientEmails.length > 0 || Boolean(targetRole);
+    if (!hasRecipient) return;
+
     const nowStr = new Date().toLocaleString("en-US", {
         month: "short",
         day: "numeric",
@@ -1606,7 +1856,13 @@ function addNotification(type, title, message) {
         title: title || "Update",
         message: message || "",
         createdAt: nowStr,
-        read: false
+        read: false,
+        recipientEmail: recipientEmail === actorEmail ? "" : recipientEmail,
+        recipientEmails,
+        targetRole,
+        actorEmail,
+        postId,
+        meetupId
     });
 
     updateBadges();
@@ -1614,7 +1870,7 @@ function addNotification(type, title, message) {
 
 function updateBadges() {
     const pendingCount = posts.filter(p => p.approvalStatus === "pending").length;
-    const unreadCount = currentUser ? notifications.filter(n => !n.read).length : 0;
+    const unreadCount = currentUser ? getNotificationsForCurrentUser().filter(n => !n.read).length : 0;
 
     const adminBadge = document.getElementById("adminPendingBadge");
     const notifBadge = document.getElementById("notifUnreadCount");
@@ -1646,14 +1902,18 @@ function markNotificationRead(id) {
 }
 
 function markAllNotificationsRead() {
-    notifications.forEach(n => { n.read = true; });
+    const userNotifIds = new Set(getNotificationsForCurrentUser().map(n => n.id));
+    notifications.forEach(n => {
+        if (userNotifIds.has(n.id)) n.read = true;
+    });
     saveState();
     updateBadges();
     renderNotificationsPage();
 }
 
 function clearNotifications() {
-    notifications = [];
+    const userNotifIds = new Set(getNotificationsForCurrentUser().map(n => n.id));
+    notifications = notifications.filter(n => !userNotifIds.has(n.id));
     saveState();
     updateBadges();
     renderNotificationsPage();
@@ -1680,6 +1940,7 @@ document.addEventListener("keydown", e => {
         closeEditUserModal();
         closeProofViewerModal();
         closeAdminConfirmModal();
+        closeMeetupDetailsModal();
     }
 });
 
@@ -1687,7 +1948,16 @@ document.addEventListener("DOMContentLoaded", () => {
     loadFromLocal();
     renderPresetAvatarSelectors();
     updateAuthUI();
-    renderFeed();
+
+    const hashPage = window.location.hash ? window.location.hash.replace(/^#/, "") : "";
+    let savedPage = "home";
+    try {
+        savedPage = hashPage || localStorage.getItem(STORAGE_KEYS.CURRENT_PAGE) || "home";
+    } catch {
+        savedPage = hashPage || "home";
+    }
+
+    navigateTo(savedPage);
     syncStateWithServer();
 });
 
@@ -2041,9 +2311,30 @@ async function lookupManualQrCode() {
     renderQrLookupResult(`No registered server record found for <strong>${tagId}</strong>. Verify the Tag ID or enter it manually.`);
 }
 
+function decodeQrWithJsQr(source, srcWidth, srcHeight) {
+    if (typeof jsQR !== "function" || !srcWidth || !srcHeight) return null;
+    const maxDim = 900;
+    const scale = Math.min(1, maxDim / Math.max(srcWidth, srcHeight));
+    const w = Math.max(1, Math.round(srcWidth * scale));
+    const h = Math.max(1, Math.round(srcHeight * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+
+    ctx.drawImage(source, 0, 0, w, h);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const result = jsQR(imageData.data, w, h, { inversionAttempts: "attemptBoth" });
+    return result && result.data ? result.data : null;
+}
+
 async function handleQrImageUpload(event) {
     const file = event.target?.files?.[0];
     if (!file) return;
+
+    renderQrLookupResult("Scanning QR image...");
 
     if ("BarcodeDetector" in window) {
         try {
@@ -2057,8 +2348,36 @@ async function handleQrImageUpload(event) {
                 return;
             }
         } catch {
-            // Fall through to manual entry prompt
+            // Fall through to jsQR fallback
         }
+    }
+
+    try {
+        const imgUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = async () => {
+            try {
+                const decoded = decodeQrWithJsQr(img, img.naturalWidth, img.naturalHeight);
+                URL.revokeObjectURL(imgUrl);
+                if (decoded) {
+                    const manualInput = document.getElementById("qrManualCodeInput");
+                    if (manualInput) manualInput.value = decoded;
+                    await lookupManualQrCode();
+                    return;
+                }
+            } catch {
+                URL.revokeObjectURL(imgUrl);
+            }
+            renderQrLookupResult("Could not detect a QR code in that photo. Try a clearer photo or type the Tag ID manually.");
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(imgUrl);
+            renderQrLookupResult("Unable to read the selected image file.");
+        };
+        img.src = imgUrl;
+        return;
+    } catch {
+        // Fall through
     }
 
     renderQrLookupResult("Could not automatically decode the uploaded image in this browser. Please type or paste the QR Tag ID in the manual entry box above.");
@@ -2091,38 +2410,59 @@ async function toggleQrCameraScanner() {
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        renderQrLookupResult("Camera access is not supported in this browser. Use QR image upload or manual QR code entry.");
+        renderQrLookupResult("Live camera requires HTTPS on mobile browsers. Tap 'Take Photo of QR Code' above to scan using your phone's camera.");
         return;
     }
 
     try {
-        qrCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        qrCameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+        });
         video.srcObject = qrCameraStream;
+        video.muted = true;
+        video.setAttribute("playsinline", "true");
         video.style.display = "block";
         await video.play();
 
-        if ("BarcodeDetector" in window) {
-            const detector = new BarcodeDetector({ formats: ["qr_code"] });
-            qrCameraScanTimer = setInterval(async () => {
-                if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                    try {
-                        const codes = await detector.detect(video);
-                        if (codes && codes.length > 0 && codes[0].rawValue) {
-                            const manualInput = document.getElementById("qrManualCodeInput");
-                            if (manualInput) manualInput.value = codes[0].rawValue;
-                            stopQrCameraScanner();
-                            await lookupManualQrCode();
-                        }
-                    } catch {
-                        // Ignore frame errors while scanning
-                    }
-                }
-            }, 500);
-        } else {
-            renderQrLookupResult("Camera active. Automatic QR decoding is not supported in this browser—enter the QR Tag ID manually above.");
+        const hasBarcodeDetector = "BarcodeDetector" in window;
+        const detector = hasBarcodeDetector ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+
+        if (!hasBarcodeDetector && typeof jsQR !== "function") {
+            renderQrLookupResult("Camera active, but QR decoding is unavailable in this browser. Tap 'Take Photo of QR Code' or enter the Tag ID manually.");
+            return;
         }
+
+        renderQrLookupResult("Camera active. Point your phone at a BaLiK QR sticker...");
+
+        qrCameraScanTimer = setInterval(async () => {
+            if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+
+            let decodedValue = null;
+            if (detector) {
+                try {
+                    const codes = await detector.detect(video);
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                        decodedValue = codes[0].rawValue;
+                    }
+                } catch {
+                    // Fall back to jsQR below
+                }
+            }
+
+            if (!decodedValue && typeof jsQR === "function") {
+                decodedValue = decodeQrWithJsQr(video, video.videoWidth, video.videoHeight);
+            }
+
+            if (decodedValue) {
+                const manualInput = document.getElementById("qrManualCodeInput");
+                if (manualInput) manualInput.value = decodedValue;
+                stopQrCameraScanner();
+                await lookupManualQrCode();
+            }
+        }, 300);
     } catch {
-        renderQrLookupResult("Unable to access camera. Please allow camera permission or use manual QR code entry.");
+        renderQrLookupResult("Unable to access live camera (check permission or use HTTPS). Tap 'Take Photo of QR Code' above or enter the Tag ID manually.");
     }
 }
 function isUserLoggedIn() {

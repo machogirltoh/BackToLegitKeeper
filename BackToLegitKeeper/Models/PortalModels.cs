@@ -9,7 +9,7 @@ public class UserAccount
     public string Email { get; set; } = string.Empty;
     public string Contact { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-    public string Role { get; set; } = "user"; // "user" or "admin"
+    public string Role { get; set; } = "user";
     public string Avatar { get; set; } = string.Empty;
 }
 
@@ -24,7 +24,7 @@ public class PostComment
 public class LostFoundPost
 {
     public string Id { get; set; } = string.Empty;
-    public string Type { get; set; } = "found"; // "found" or "lost"
+    public string Type { get; set; } = "found";
     public string Title { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
     public string WhereFound { get; set; } = string.Empty;
@@ -39,7 +39,7 @@ public class LostFoundPost
     public string PosterName { get; set; } = string.Empty;
     public string PosterEmail { get; set; } = string.Empty;
     public string PosterAvatar { get; set; } = string.Empty;
-    public string ApprovalStatus { get; set; } = "pending"; // "pending" or "approved"
+    public string ApprovalStatus { get; set; } = "pending";
     public List<PostComment> Comments { get; set; } = new();
 }
 
@@ -48,7 +48,7 @@ public class ArchivedItem
     public string Id { get; set; } = string.Empty;
     public string Type { get; set; } = "found";
     public string ItemTitle { get; set; } = string.Empty;
-    public string Status { get; set; } = "Claimed"; // "Claimed" or "Not Claimed"
+    public string Status { get; set; } = "Claimed";
     public string FoundBy { get; set; } = string.Empty;
     public string OwnerName { get; set; } = string.Empty;
     public string ClaimDate { get; set; } = string.Empty;
@@ -139,27 +139,23 @@ public static class ContactValidationHelper
         if (allowEmptyOrFallback && string.Equals(trimmed, DefaultFoundFallback, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        // 1. Valid email address containing '@'
         if (trimmed.Contains('@') && !trimmed.StartsWith('@'))
         {
             return Regex.IsMatch(trimmed, @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$");
         }
 
-        // 2. Valid phone number (7-15 digits with optional +, spaces, dashes, parentheses)
         var digitsOnly = Regex.Replace(trimmed, @"[\s\-\(\)\+]", "");
         if (Regex.IsMatch(trimmed, @"^[\d\s\-\(\)\+]+$") && digitsOnly.Length >= 7 && digitsOnly.Length <= 15)
         {
             return true;
         }
 
-        // 3. Project-supported handles / Messenger links / campus office contacts
         if (Regex.IsMatch(trimmed, @"^@[A-Za-z0-9._]{2,}$") ||
             Regex.IsMatch(trimmed, @"^(https?:\/\/)?(www\.)?(m\.me|fb\.com|facebook\.com|t\.me)\/[^\s]+$", RegexOptions.IgnoreCase) ||
             string.Equals(trimmed, "PUP Admin Office", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
-        // 4. Allow general Messenger names / words and numbers (at least 3 characters)
         if (Regex.IsMatch(trimmed, @"^[A-Za-z0-9\s._\-@:\/]+$") && trimmed.Length >= 3)
         {
             return true;

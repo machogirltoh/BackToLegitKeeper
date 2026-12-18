@@ -22,15 +22,12 @@ public class ApplicationDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // UserAccount uses Email as its Primary Key
         modelBuilder.Entity<UserAccount>()
             .HasKey(u => u.Email);
 
-        // QrTag uses TagId as its Primary Key
         modelBuilder.Entity<QrTag>()
             .HasKey(q => q.TagId);
 
-        // Store PostComments as a linked table owned by LostFoundPost
         modelBuilder.Entity<LostFoundPost>()
             .OwnsMany(p => p.Comments, c =>
             {

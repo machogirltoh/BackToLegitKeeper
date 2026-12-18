@@ -223,7 +223,6 @@ function writeLocal(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));
     } catch {
-        // Ignore storage quota errors
     }
 }
 
@@ -271,7 +270,6 @@ async function syncStateWithServer() {
             refreshAllViews();
         }
     } catch {
-        // Offline/initial fallback uses localStorage
     }
 }
 
@@ -393,7 +391,6 @@ function navigateTo(pageName) {
             history.replaceState(null, "", "#" + pageName);
         }
     } catch {
-        // Ignore storage errors
     }
 
     if (pageName === "feed") renderFeed();
@@ -906,7 +903,6 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
                 return;
             }
         } catch {
-            // Fallback if offline: client-side isValidContactDetail already validated
         }
 
 
@@ -2038,7 +2034,6 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     const w = canvas.width;
     const h = canvas.height;
 
-    // 1. Cream sticker background & maroon border
     ctx.fillStyle = "#FFF9E6";
     ctx.fillRect(0, 0, w, h);
 
@@ -2046,11 +2041,9 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, w - 10, h - 10);
 
-    // Gold top bar
     ctx.fillStyle = "#FFD700";
     ctx.fillRect(10, 10, w - 20, 8);
 
-    // 2. Header text
     ctx.textAlign = "center";
     ctx.fillStyle = "#660000";
     ctx.font = "800 32px 'Plus Jakarta Sans', Arial, sans-serif";
@@ -2060,13 +2053,11 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText("BACK-TO-LEGIT KEEPER \u2022 PUP STA. MESA", w / 2, 86);
 
-    // 3. Item name
     ctx.fillStyle = "#1f1414";
     ctx.font = "700 22px 'Plus Jakarta Sans', Arial, sans-serif";
     const displayItem = (itemName || "Tagged Item").slice(0, 32);
     ctx.fillText(displayItem, w / 2, 126);
 
-    // 4. White QR box with maroon border
     const qrBoxSize = 290;
     const qrBoxX = (w - qrBoxSize) / 2;
     const qrBoxY = 144;
@@ -2077,7 +2068,6 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     ctx.lineWidth = 3;
     ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
 
-    // 5. Real scannable QR code inside the box
     if (typeof qrcode === "function") {
         const qr = qrcode(0, "M");
         qr.addData(codeText);
@@ -2103,7 +2093,6 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
         }
     }
 
-    // 6. Owner, Tag ID, and SCAN ME footer
     ctx.fillStyle = "#1f1414";
     ctx.font = "700 18px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText(`Owner: ${ownerName || "Registered Iskolar"}`, w / 2, 472);
@@ -2305,7 +2294,6 @@ async function lookupManualQrCode() {
             return;
         }
     } catch {
-        // Fall through to message below
     }
 
     renderQrLookupResult(`No registered server record found for <strong>${tagId}</strong>. Verify the Tag ID or enter it manually.`);
@@ -2348,7 +2336,6 @@ async function handleQrImageUpload(event) {
                 return;
             }
         } catch {
-            // Fall through to jsQR fallback
         }
     }
 
@@ -2377,7 +2364,6 @@ async function handleQrImageUpload(event) {
         img.src = imgUrl;
         return;
     } catch {
-        // Fall through
     }
 
     renderQrLookupResult("Could not automatically decode the uploaded image in this browser. Please type or paste the QR Tag ID in the manual entry box above.");
@@ -2446,7 +2432,6 @@ async function toggleQrCameraScanner() {
                         decodedValue = codes[0].rawValue;
                     }
                 } catch {
-                    // Fall back to jsQR below
                 }
             }
 

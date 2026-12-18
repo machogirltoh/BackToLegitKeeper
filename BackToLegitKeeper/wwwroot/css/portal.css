@@ -44,7 +44,6 @@ body {
     flex-direction: column;
 }
 
-/* Full-Width Top Title Header Bar */
 .navbar {
     position: sticky;
     top: 0;
@@ -153,7 +152,6 @@ body {
         background: #ffe44d;
     }
 
-/* Right-Side Menu Drawer */
 .right-drawer-backdrop {
     position: fixed;
     inset: 0;
@@ -282,7 +280,6 @@ body {
     color: var(--pup-gold);
 }
 
-/* Main Container */
 .main-container {
     max-width: 1160px;
     width: 100%;
@@ -312,7 +309,6 @@ body {
     }
 }
 
-/* Page 1: Front Page / Hero */
 .hero-card {
     background: linear-gradient(135deg, var(--pup-maroon-dark) 0%, var(--pup-maroon) 62%, #7c1010 100%);
     color: #fff;
@@ -502,7 +498,6 @@ body {
     color: var(--pup-maroon);
 }
 
-/* Page 2: Facebook-style Feed & Filters */
 .feed-layout {
     display: grid;
     grid-template-columns: 300px 1fr;
@@ -808,7 +803,6 @@ body {
     margin-top: 0.5rem;
 }
 
-/* Page 3: Post / Ask Form */
 .mode-switch {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -854,7 +848,6 @@ body {
     margin-bottom: 1rem;
 }
 
-/* Page 4: Auth & Broad User Settings */
 .auth-wrapper {
     max-width: 720px;
     margin: 0 auto;
@@ -979,7 +972,6 @@ body {
     margin-top: 1rem;
 }
 
-/* Page 5 & 6: Admin Tables & Proof Thumbnails */
 .admin-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -1025,7 +1017,6 @@ body {
     cursor: pointer;
 }
 
-/* Page 7: Notifications */
 .notif-list {
     display: flex;
     flex-direction: column;
@@ -1062,7 +1053,6 @@ body {
     display: inline-block;
 }
 
-/* Modal */
 .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -1175,7 +1165,6 @@ body {
             background: var(--pup-maroon-dark);
         }
 
-        /* Admin Confirmation Modal */
         .admin-confirm-card {
             max-width: 440px;
         }
@@ -1194,7 +1183,6 @@ body {
         }
 
 
-/* Notifications Center */
 .notif-list {
     display: flex;
     flex-direction: column;
@@ -1219,7 +1207,6 @@ body {
         border-left: 3px solid var(--maroon, #800000);
     }
 
-/* Multiple Campus Location Dropdown & Chips */
 .location-picker {
     position: relative;
 }
@@ -1308,7 +1295,6 @@ body {
         padding: 0;
     }
 
-/* QR Tag List & Owner Result */
 .qr-tag-item {
     display: flex;
     align-items: center;
@@ -1322,7 +1308,6 @@ body {
     font-size: 0.84rem;
 }
 
-/* Global Footer */
 .global-footer {
     width: 100%;
     background-color: #5a0000;

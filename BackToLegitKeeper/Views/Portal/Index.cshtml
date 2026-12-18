@@ -2,7 +2,6 @@
     ViewData["Title"] = "PUP Iskolar Lost & Found Portal";
 }
 
-<!-- PAGE 1: FRONT PAGE -->
 <section id="page-home" class="page active">
     <div class="hero-card">
         <div class="hero-logo-wrap">
@@ -30,7 +29,6 @@
                 <h2 class="card-title">How It Works</h2>
             </div>
 
-            <!-- Barrier -->
             <p class="how-it-works-scroll"
                style="font-size:0.9rem; color:var(--text-muted);">
 
@@ -67,7 +65,6 @@
                 Once an item is returned and marked claimed by an
                 admin, it automatically moves to the Archived section.
             </p>
-            <!-- Barrier -->
            
         </div>
         <div class="card">
@@ -75,7 +72,6 @@
                 <h2 class="card-title">Why We Created This System</h2>
             </div>
 
-            <!-- Barrier -->
             
             <p style="font-size:0.9rem; color:var(--text-muted);">
                 BALIK or Back-to-Legit
@@ -90,13 +86,10 @@
                 
             </p>
 
-            <!-- Barrier -->
-
         </div>
     </div>
 </section>
 
-<!-- PAGE 2: FACEBOOK-STYLE LOST & FOUND FEED -->
 <section id="page-feed" class="page">
     <div class="feed-layout">
         <aside class="filter-card">
@@ -179,7 +172,6 @@
     </div>
 </section>
 
-<!-- PAGE 3: POST A FOUND ITEM OR ASK FOR A LOST ITEM -->
 <section id="page-post" class="page">
     <div class="card" style="max-width:780px; margin:0 auto;">
         <div class="card-header-maroon">
@@ -305,7 +297,6 @@
     </div>
 </section>
 
-<!-- PAGE 4: SIGN IN / SIGN UP & BROAD USER SETTINGS -->
 <section id="page-auth" class="page">
     <div class="auth-wrapper">
         <div id="profileCard" class="card" style="display:none; margin-bottom:1.25rem;">
@@ -487,7 +478,6 @@
     </div>
 </section>
 
-<!-- PAGE 5: ADMIN DASHBOARD -->
 <section id="page-admin" class="page">
     <div class="card" style="margin-bottom:1.25rem;">
         <div class="card-header-maroon">
@@ -605,7 +595,6 @@
     </div>
 </section>
 
-<!-- PAGE 6: ARCHIVED TAB FOR CLAIMED / RETURNED ITEMS (ADMIN ONLY) -->
 <section id="page-archived" class="page">
     <div class="card">
         <div class="card-header-maroon">
@@ -635,7 +624,6 @@
     </div>
 </section>
 
-<!-- PAGE 7: NOTIFICATIONS TAB -->
 <section id="page-notifications" class="page">
     <div class="card" id="notificationsLoggedInView">
         <div class="card-header-maroon">
@@ -659,7 +647,6 @@
 </section>
 
 
-<!-- Contact Poster & Meetup Arrangement Modal -->
 <div id="contactModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -698,7 +685,6 @@
     </div>
 </div>
 
-<!-- Report / Flag Listing Modal -->
 <div id="reportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -729,7 +715,6 @@
     </div>
 </div>
 
-<!-- Admin Mark as Claimed & Archive Modal -->
 <div id="claimArchiveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="claimArchiveModalTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -768,7 +753,6 @@
     </div>
 </div>
 
-<!-- Admin Edit Post Modal -->
 <div id="editPostModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editPostModalTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -843,7 +827,6 @@
     </div>
 </div>
 
-<!-- Admin Edit User Modal -->
 <div id="editUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editUserModalTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -879,7 +862,6 @@
     </div>
 </div>
 
-<!-- Proof Photo Lightbox Modal -->
 <div id="proofViewerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="proofViewerTitle">
     <div class="modal-card" style="text-align:center;">
         <div class="modal-header">
@@ -890,7 +872,6 @@
     </div>
 </div>
 
-<!-- Admin Action Confirmation Modal -->
 <div id="adminConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle">
     <div class="modal-card admin-confirm-card">
         <div class="modal-header">
@@ -905,7 +886,6 @@
     </div>
 </div>
 
-<!-- Meetup Request Details Modal -->
 <div id="meetupDetailsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="meetupDetailsTitle">
     <div class="modal-card">
         <div class="modal-header">
@@ -920,7 +900,6 @@
     </div>
 </div>
 
-<!-- PAGE 8: QR TAGS & SCANNER -->
 <section id="page-qr" class="page">
     <div class="card" style="max-width:780px; margin:0 auto;">
         <div class="card-header-maroon">
@@ -933,7 +912,6 @@
             <button type="button" id="tabQrGenerate" class="auth-tab-btn" onclick="switchQrTab('generate')">Generate QR</button>
         </div>
 
-        <!-- TAB 1: SCAN QR TAG -->
         <div id="qrScanPanel">
             <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
                 Scan a BaLiK QR sticker using your device camera, upload a QR photo, or paste the scanned QR link/tag code below to view the registered owner and contact them directly or trigger an instant <strong>Found Item</strong> post.
@@ -978,7 +956,6 @@
             <div id="qrScannedOwnerResult" style="margin-top:0.9rem; padding:0.85rem; border-radius:8px; background:var(--bg-subtle); font-size:0.86rem; display:none;"></div>
         </div>
 
-        <!-- TAB 2: GENERATE ITEM QR -->
         <div id="qrGeneratePanel" style="display:none;">
             
             <button type="button" class="btn btn-gold" style="width:100%; margin-bottom:1rem;" onclick="generateBalikQrTag()">Generate Printable QR Sticker</button>

@@ -1,4 +1,4 @@
-﻿using BackToLegitKeeper.Data; // change if ApplicationDbContext uses a different namespace
+﻿using BackToLegitKeeper.Data;
 using BackToLegitKeeper.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -83,14 +83,12 @@ public class PortalController : Controller
         if (state == null)
             return BadRequest();
 
-        // 1. Save to App_Data/portal-state.json
         lock (FileLock)
         {
             var json = JsonSerializer.Serialize(state, JsonOptions);
             System.IO.File.WriteAllText(_stateFilePath, json);
         }
 
-        // 2. Sync users to SQL Server (BalikDb)
         if (state.Users != null)
         {
             foreach (var incomingUser in state.Users)
@@ -116,7 +114,6 @@ public class PortalController : Controller
             await _context.SaveChangesAsync();
         }
 
-        // 3. Sync meetup requests to SQL Server (BalikDb)
         if (state.Meetups != null)
         {
             foreach (var incomingMeetup in state.Meetups)
@@ -147,7 +144,6 @@ public class PortalController : Controller
             await _context.SaveChangesAsync();
         }
 
-        // 4. Sync notifications to SQL Server (BalikDb)
         if (state.Notifications != null)
         {
             var incomingIds = state.Notifications

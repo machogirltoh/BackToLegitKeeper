@@ -48,6 +48,7 @@ public class PortalController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult ValidatePost([FromBody] LostFoundPost post)
     {
         if (post is null)
@@ -78,6 +79,7 @@ public class PortalController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveState([FromBody] PortalStateSnapshot state)
     {
         if (state == null)
@@ -91,14 +93,30 @@ public class PortalController : Controller
 
         if (state.Users != null)
         {
+            var incomingEmails = state.Users
+                .Select(u => (u.Email ?? "").Trim().ToLower())
+                .Where(e => !string.IsNullOrEmpty(e))
+                .ToHashSet();
+
+            var usersToRemove = await _context.Users
+                .Where(u => !incomingEmails.Contains(u.Email.ToLower()))
+                .ToListAsync();
+            if (usersToRemove.Count > 0)
+            {
+                _context.Users.RemoveRange(usersToRemove);
+            }
+
             foreach (var incomingUser in state.Users)
             {
                 var normalizedEmail = (incomingUser.Email ?? "").Trim().ToLower();
+                if (string.IsNullOrEmpty(normalizedEmail)) continue;
+
                 var existingUser = await _context.Users
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
                 if (existingUser == null)
                 {
+                    incomingUser.Email = normalizedEmail;
                     _context.Users.Add(incomingUser);
                 }
                 else
@@ -116,6 +134,19 @@ public class PortalController : Controller
 
         if (state.Meetups != null)
         {
+            var incomingMeetupIds = state.Meetups
+                .Where(m => !string.IsNullOrWhiteSpace(m.Id))
+                .Select(m => m.Id)
+                .ToHashSet();
+
+            var meetupsToRemove = await _context.MeetupRequests
+                .Where(m => !incomingMeetupIds.Contains(m.Id))
+                .ToListAsync();
+            if (meetupsToRemove.Count > 0)
+            {
+                _context.MeetupRequests.RemoveRange(meetupsToRemove);
+            }
+
             foreach (var incomingMeetup in state.Meetups)
             {
                 if (string.IsNullOrWhiteSpace(incomingMeetup.Id)) continue;
@@ -203,6 +234,7 @@ public class PortalController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult RegisterQrTag([FromBody] QrTag tag)
     {
         if (tag is null || string.IsNullOrWhiteSpace(tag.TagId))

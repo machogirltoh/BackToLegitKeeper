@@ -240,11 +240,20 @@ function loadFromLocal() {
     meetups = readLocal(STORAGE_KEYS.MEETUPS, []);
 }
 
+let pendingSavesCount = 0;
+let stateVersion = 0;
+
 async function syncStateWithServer() {
+    if (pendingSavesCount > 0) return;
+    const versionAtStart = stateVersion;
+
     try {
         const res = await fetch("/Portal/GetState", { cache: "no-store" });
         if (!res.ok) return;
         const payload = await res.json();
+
+        if (pendingSavesCount > 0 || stateVersion !== versionAtStart) return;
+
         if (payload && payload.hasSavedState && payload.state) {
             const s = payload.state;
             users = Array.isArray(s.users) && s.users.length ? s.users : [...INITIAL_USERS];
@@ -276,12 +285,19 @@ async function syncStateWithServer() {
 setInterval(() => {
     const active = document.activeElement;
     const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT");
-    if (!isTyping) {
+    if (!isTyping && pendingSavesCount === 0) {
         syncStateWithServer();
     }
 }, 5000);
 
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.content || "";
+}
+
+let saveQueue = Promise.resolve();
+
 function saveState() {
+    stateVersion++;
     writeLocal(STORAGE_KEYS.USERS, users);
     writeLocal(STORAGE_KEYS.POSTS, posts);
     writeLocal(STORAGE_KEYS.ARCHIVED, archivedItems);
@@ -290,20 +306,39 @@ function saveState() {
     writeLocal(STORAGE_KEYS.MEETUPS, meetups);
     writeLocal(STORAGE_KEYS.USER, currentUser);
 
-    fetch("/Portal/SaveState", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            users,
-            posts,
-            archived: archivedItems,
-            reports,
-            meetups,
-            notifications,
-            qrTags: balikQrTags,
-            currentUserEmail: currentUser ? currentUser.email : null
-        })
-    }).catch(() => { });
+    const snapshot = JSON.stringify({
+        users,
+        posts,
+        archived: archivedItems,
+        reports,
+        meetups,
+        notifications,
+        qrTags: balikQrTags,
+        currentUserEmail: currentUser ? currentUser.email : null
+    });
+
+    pendingSavesCount++;
+    saveQueue = saveQueue.then(async () => {
+        try {
+            const res = await fetch("/Portal/SaveState", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": getCsrfToken()
+                },
+                body: snapshot
+            });
+            if (!res.ok) {
+                console.error("SaveState failed:", res.status, res.statusText);
+                showToast("Could not save changes to server. Please refresh (Ctrl+Shift+R) and try again.");
+            }
+        } catch (err) {
+            console.error("SaveState network error:", err);
+            showToast("Network error while saving changes to server.");
+        } finally {
+            pendingSavesCount--;
+        }
+    });
 }
 
 function isAdmin() {
@@ -681,7 +716,10 @@ function handleUpdateUserDetails(event) {
         userQr.ownerName = `${newName} (${newContact})`;
         fetch("/Portal/RegisterQrTag", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": getCsrfToken()
+            },
             body: JSON.stringify(userQr)
         }).catch(() => {});
         if (typeof renderBalikQrTagsList === "function") renderBalikQrTagsList();
@@ -721,17 +759,29 @@ function handleProfilePictureChange(event) {
 
 function handleDeleteOwnAccount() {
     if (!currentUser) return;
-    openDeleteModal("Are you sure you want to delete this account?", () => {
+    const targetEmail = currentUser.email.trim().toLowerCase();
+
+    openDeleteModal("Are you sure you want to permanently delete your account? This cannot be undone.", () => {
+        const deletedPostIds = new Set(
+            posts.filter(p => (p.posterEmail || "").trim().toLowerCase() === targetEmail).map(p => p.id)
+        );
+
+        users = users.filter(u => (u.email || "").trim().toLowerCase() !== targetEmail);
+        posts = posts.filter(p => !deletedPostIds.has(p.id));
+        reports = reports.filter(r => !deletedPostIds.has(r.postId));
+        meetups = meetups.filter(m =>
+            !deletedPostIds.has(m.postId) &&
+            (m.senderEmail || "").trim().toLowerCase() !== targetEmail
+        );
+        balikQrTags = balikQrTags.filter(t => (t.ownerEmail || "").trim().toLowerCase() !== targetEmail);
+        currentUser = null;
+
+        saveState();
+        updateAuthUI();
+        renderAuthSection();
+        showToast("Your account has been permanently deleted.");
+        navigateTo("home");
     });
-    const targetEmail = currentUser.email;
-    users = users.filter(u => u.email !== targetEmail);
-    posts = posts.filter(p => p.posterEmail !== targetEmail);
-    currentUser = null;
-    saveState();
-    updateAuthUI();
-    renderAuthSection();
-    showToast("Your account has been permanently deleted.");
-    navigateTo("home");
 }
 
 function setPostMode(mode) {
@@ -894,7 +944,10 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
         try {
             const res = await fetch("/Portal/ValidatePost", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": getCsrfToken()
+                },
                 body: JSON.stringify(newPost)
             });
             const result = await res.json();
@@ -1309,6 +1362,8 @@ function deletePostById(postId) {
     const post = posts.find(p => p.id === postId);
     posts = posts.filter(p => p.id !== postId);
     reports = reports.filter(r => r.postId !== postId);
+    meetups = meetups.filter(m => m.postId !== postId);
+    notifications = notifications.filter(n => n.postId !== postId);
     saveState();
     renderAdminDashboard();
     renderFeed();
@@ -1325,6 +1380,8 @@ function dismissReport(reportId) {
 function deletePostAndReport(postId, reportId) {
     posts = posts.filter(p => p.id !== postId);
     reports = reports.filter(r => r.id !== reportId && r.postId !== postId);
+    meetups = meetups.filter(m => m.postId !== postId);
+    notifications = notifications.filter(n => n.postId !== postId);
     saveState();
     renderAdminDashboard();
     renderFeed();
@@ -1628,15 +1685,31 @@ function handleAdminSaveUser(event) {
 }
 
 function deleteUserByEmail(email) {
-    if (currentUser && currentUser.email === email) {
+    const targetEmail = (email || "").trim().toLowerCase();
+    if (currentUser && (currentUser.email || "").trim().toLowerCase() === targetEmail) {
         showToast("Use 'Delete My Account Permanently' in User Settings to delete your active session.");
         return;
     }
-    if (!confirm(`Delete user account (${email})?`)) return;
-    users = users.filter(u => u.email !== email);
-    saveState();
-    renderAdminDashboard();
-    showToast("User account deleted.");
+
+    openDeleteModal(`Delete user account (${email}) and all of their posts, meetups, and QR tag?`, () => {
+        const deletedPostIds = new Set(
+            posts.filter(p => (p.posterEmail || "").trim().toLowerCase() === targetEmail).map(p => p.id)
+        );
+
+        users = users.filter(u => (u.email || "").trim().toLowerCase() !== targetEmail);
+        posts = posts.filter(p => !deletedPostIds.has(p.id));
+        reports = reports.filter(r => !deletedPostIds.has(r.postId));
+        meetups = meetups.filter(m =>
+            !deletedPostIds.has(m.postId) &&
+            (m.senderEmail || "").trim().toLowerCase() !== targetEmail
+        );
+        balikQrTags = balikQrTags.filter(t => (t.ownerEmail || "").trim().toLowerCase() !== targetEmail);
+
+        saveState();
+        renderAdminDashboard();
+        renderFeed();
+        showToast("User account deleted.");
+    });
 }
 function getNotificationsForCurrentUser() {
     if (!currentUser || !currentUser.email) return [];
@@ -2219,7 +2292,10 @@ async function generateBalikQrTag() {
     try {
         const res = await fetch("/Portal/RegisterQrTag", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": getCsrfToken()
+            },
             body: JSON.stringify(payload)
         });
         const data = await res.json();

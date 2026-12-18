@@ -972,21 +972,10 @@
                 Name your frequently misplaced item (e.g., tumbler, calculator, ID holder) to generate a personalized BaLiK QR tag linked to your account. Print and stick it on your item so finders can scan and reach you immediately.
             </p>
 
-            <div class="form-grid-2">
-                <div class="form-group">
-                    <label class="form-label" for="qrItemLabel">Item Name to Tag *</label>
-                    <input type="text" id="qrItemLabel" class="form-control" placeholder="e.g., Maroon Aquaflask, Casio fx-991ES" />
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="qrOwnerInfo">Optional Return Note</label>
-                    <input type="text" id="qrOwnerInfo" class="form-control" placeholder="e.g., Reward: Milk tea! Please message me" />
-                </div>
-            </div>
-
             <button type="button" class="btn btn-gold" style="width:100%; margin-bottom:1rem;" onclick="generateBalikQrTag()">Generate Printable QR Sticker</button>
 
             <div id="qrStickerPreview" style="display:none; margin-bottom:1rem; padding:1rem; border:1px dashed var(--border-light); border-radius:8px; text-align:center; background:var(--bg-subtle);">
-                <canvas id="qrStickerCanvas" width="180" height="180"></canvas>
+                <canvas id="qrStickerCanvas" width="440" height="580" style="max-width:320px; width:100%; height:auto; display:block; margin:0 auto;"></canvas>
                 <div id="qrStickerCaption" style="font-size:0.85rem; font-weight:700; margin-top:0.45rem; color:var(--pup-maroon-dark);"></div>
                 <button type="button" class="btn btn-outline-maroon btn-sm" style="margin-top:0.65rem;" onclick="downloadBalikQrSticker()">Download Printable Sticker</button>
             </div>

@@ -1155,7 +1155,7 @@
       "MeetupId": ""
     }
   ],
-  "currentUserEmail": "kyle@gmail.com",
+  "currentUserEmail": null,
   "qrTags": [
     {
       "TagId": "BALIK-QR-MXSWGRSG",

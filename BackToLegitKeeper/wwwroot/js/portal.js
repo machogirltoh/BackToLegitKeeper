@@ -244,8 +244,9 @@ async function syncStateWithServer() {
             notifications = Array.isArray(s.notifications) ? s.notifications : [...INITIAL_NOTIFS];
             meetups = Array.isArray(s.meetups) ? s.meetups : [];
             balikQrTags = Array.isArray(s.qrTags) ? s.qrTags : [];
-            currentUser = s.currentUserEmail
-                ? users.find(u => u.email.toLowerCase() === s.currentUserEmail.toLowerCase()) || null
+            const localUser = readLocal(STORAGE_KEYS.USER, null);
+            currentUser = localUser && localUser.email
+                ? users.find(u => u.email.toLowerCase() === localUser.email.toLowerCase()) || null
                 : null;
 
             writeLocal(STORAGE_KEYS.USERS, users);
@@ -262,6 +263,14 @@ async function syncStateWithServer() {
         // Offline/initial fallback uses localStorage
     }
 }
+
+setInterval(() => {
+    const active = document.activeElement;
+    const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT");
+    if (!isTyping) {
+        syncStateWithServer();
+    }
+}, 5000);
 
 function saveState() {
     writeLocal(STORAGE_KEYS.USERS, users);
@@ -344,6 +353,11 @@ function closeRightDrawer() {
 }
 
 function navigateTo(pageName) {
+    if (pageName === "post" && !currentUser) {
+        showToast("Please sign in or sign up to post or ask about an item.");
+        pageName = "auth";
+    }
+
     if ((pageName === "admin" || pageName === "archived") && !isAdmin()) {
         showToast("Admin access required. Please sign in as System Admin.");
         pageName = "auth";
@@ -1769,16 +1783,16 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     // 2. Header text
     ctx.textAlign = "center";
     ctx.fillStyle = "#660000";
-    ctx.font = "800 32px Arial, sans-serif";
-    ctx.fillText("IS IT LOST", w / 2, 62);
+    ctx.font = "800 32px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText("IS IT LOST?", w / 2, 62);
 
     ctx.fillStyle = "#4a3b3b";
-    ctx.font = "700 13px Arial, sans-serif";
+    ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText("BACK-TO-LEGIT KEEPER \u2022 PUP STA. MESA", w / 2, 86);
 
     // 3. Item name
     ctx.fillStyle = "#1f1414";
-    ctx.font = "700 22px Arial, sans-serif";
+    ctx.font = "700 22px 'Plus Jakarta Sans', Arial, sans-serif";
     const displayItem = (itemName || "Tagged Item").slice(0, 32);
     ctx.fillText(displayItem, w / 2, 126);
 
@@ -1821,15 +1835,15 @@ function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
 
     // 6. Owner, Tag ID, and SCAN ME footer
     ctx.fillStyle = "#1f1414";
-    ctx.font = "700 18px Arial, sans-serif";
+    ctx.font = "700 18px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText(`Owner: ${ownerName || "Registered Iskolar"}`, w / 2, 472);
 
     ctx.fillStyle = "#4a3b3b";
-    ctx.font = "600 14px Arial, sans-serif";
+    ctx.font = "600 14px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText(`Tag ID: ${codeText}`, w / 2, 500);
 
     ctx.fillStyle = "#660000";
-    ctx.font = "800 28px Arial, sans-serif";
+    ctx.font = "800 28px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.fillText("SCAN ME", w / 2, 548);
 }
 

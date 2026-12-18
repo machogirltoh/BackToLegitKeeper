@@ -6,13 +6,7 @@
 <section id="page-home" class="page active">
     <div class="hero-card">
         <div class="hero-logo-wrap">
-            <svg width="128" height="128" viewBox="0 0 120 120" aria-label="Large PUP Lost and Found Emblem">
-                <circle cx="60" cy="60" r="56" fill="#3a0000" stroke="#FFD700" stroke-width="4" />
-                <circle cx="60" cy="60" r="46" fill="none" stroke="#FFD700" stroke-width="1.5" />
-                <polygon points="60,20 69.5,39.5 91,42.5 75.5,57.5 79.2,79 60,68.8 40.8,79 44.5,57.5 29,42.5 50.5,39.5" fill="#FFD700" />
-                <circle cx="57" cy="57" r="11" fill="#660000" stroke="#FFD700" stroke-width="2.5" />
-                <line x1="65" y1="65" x2="75" y2="75" stroke="#FFD700" stroke-width="4.5" stroke-linecap="round" />
-            </svg>
+            <img src="~/images/Loading Page.png" alt="Back-to-Legit Keeper Logo" style="width:128px; height:128px; object-fit:contain; border-radius:50%;" />
         </div>
         <div>
             <span class="hero-badge">PUP Lost and Found System</span>
@@ -25,7 +19,7 @@
             <div class="hero-actions">
                 <button class="btn btn-gold" onclick="navigateTo('feed')">Browse Lost &amp; Found Feed</button>
                 <button class="btn btn-outline-light" onclick="navigateTo('post')">Post Found / Ask Lost</button>
-                <button class="btn btn-outline-light" onclick="navigateTo('auth')">Sign In / Sign Up</button>
+                <button id="homeAuthBtn" class="btn btn-outline-light" onclick="navigateTo('auth')">Sign In / Sign Up</button>
             </div>
         </div>
     </div>
@@ -84,8 +78,7 @@
             <!-- Barrier -->
             
             <p style="font-size:0.9rem; color:var(--text-muted);">
-                Developed as a project for Applications Development
-                and Emerging Technologies, BALIK or Back-to-Legit
+                BALIK or Back-to-Legit
                 Keeper was created to provide the PUP Sta. Mesa
                 community with a centralized, organized, and
                 accessible platform for reporting and recovering
@@ -364,7 +357,6 @@
                 <button class="btn btn-gold btn-sm" onclick="navigateTo('post')">Post an Item</button>
                 <button class="btn btn-outline-maroon btn-sm" onclick="navigateTo('feed')">Go to Feed</button>
                 <button id="settingsAdminShortcut" class="btn btn-maroon btn-sm" style="display:none;" onclick="navigateTo('admin')">Open Admin Dashboard</button>
-                <button class="btn btn-outline-maroon btn-sm" onclick="signOutUser()">Sign Out</button>
             </div>
 
             <div class="danger-zone">
@@ -923,7 +915,7 @@
 
         <div class="auth-tabs" style="margin-bottom:1rem;">
             <button type="button" id="tabQrScan" class="auth-tab-btn active" onclick="switchQrTab('scan')">Scan QR Tag</button>
-            <button type="button" id="tabQrGenerate" class="auth-tab-btn" onclick="switchQrTab('generate')">Generate Item QR</button>
+            <button type="button" id="tabQrGenerate" class="auth-tab-btn" onclick="switchQrTab('generate')">Generate QR</button>
         </div>
 
         <!-- TAB 1: SCAN QR TAG -->
@@ -968,10 +960,7 @@
 
         <!-- TAB 2: GENERATE ITEM QR -->
         <div id="qrGeneratePanel" style="display:none;">
-            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
-                Name your frequently misplaced item (e.g., tumbler, calculator, ID holder) to generate a personalized BaLiK QR tag linked to your account. Print and stick it on your item so finders can scan and reach you immediately.
-            </p>
-
+            
             <button type="button" class="btn btn-gold" style="width:100%; margin-bottom:1rem;" onclick="generateBalikQrTag()">Generate Printable QR Sticker</button>
 
             <div id="qrStickerPreview" style="display:none; margin-bottom:1rem; padding:1rem; border:1px dashed var(--border-light); border-radius:8px; text-align:center; background:var(--bg-subtle);">

@@ -363,11 +363,12 @@ function navigateTo(pageName) {
     if (pageName === "admin") renderAdminDashboard();
     if (pageName === "archived") renderArchivedPage();
     if (pageName === "notifications") renderNotificationsPage();
+    if (pageName === "qr") renderBalikQrTagsList();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function updateAuthUI() {
+    function updateAuthUI() {
     const navAuthLabel = document.getElementById("navAuthLabel");
     const navAuthBtn = document.getElementById("navAuthBtn");
     const navUserAvatar = document.getElementById("navUserAvatar");
@@ -376,28 +377,25 @@ function updateAuthUI() {
     const navNotifBtn = document.getElementById("navNotifBtn");
     const feedPP = document.getElementById("feedCurrentUserPP");
     const drawerAuthBtn = document.getElementById("drawerAuthBtn");
+    const homeAuthBtn = document.getElementById("homeAuthBtn");
 
     if (currentUser) {
         if (drawerAuthBtn) drawerAuthBtn.style.display = "none";
+        if (homeAuthBtn) homeAuthBtn.style.display = "none";
         navAuthBtn.style.display = "inline-flex";
         navAuthLabel.textContent = "My Profile";
-
         navAuthBtn.classList.add("has-user");
-
-        navUserAvatar.src =
-            currentUser.avatar || PRESET_AVATARS[0].url;
-
+        navUserAvatar.src = currentUser.avatar || PRESET_AVATARS[0].url;
         navUserAvatar.style.display = "inline-block";
 
         if (feedPP) {
-            feedPP.src =
-                currentUser.avatar || PRESET_AVATARS[0].url;
+            feedPP.src = currentUser.avatar || PRESET_AVATARS[0].url;
         }
     } else {
         if (drawerAuthBtn) drawerAuthBtn.style.display = "flex";
+        if (homeAuthBtn) homeAuthBtn.style.display = "inline-flex";
         navAuthBtn.style.display = "none";
         navAuthBtn.classList.remove("has-user");
-
         navUserAvatar.style.display = "none";
         navUserAvatar.src = "";
 
@@ -405,7 +403,6 @@ function updateAuthUI() {
             feedPP.src = PRESET_AVATARS[0].url;
         }
     }
-
     const adminVisible = isAdmin();
 
     if (navAdminBtn) {
@@ -537,11 +534,13 @@ function handleSignUp(event) {
         showToast("Please agree to the Terms and Conditions first.");
         return;
     }
-    if (!isValidContactDetail(contact, false)) {
-        showToast("Please enter a valid phone number, email (@), @handle, or Messenger link.");
+    if (!contact || contact.length < 3) {
+        showToast("Please enter your phone number or Messenger name/link.");
         document.getElementById("regContact").focus();
         return;
     }
+
+       
 
     if (regRole === "admin" && adminCode !== ADMIN_PASSCODE) {
         showToast("Invalid Admin Registration Passcode.");
@@ -606,7 +605,11 @@ function renderAuthSection() {
 
     document.getElementById("settingsNameInput").value = currentUser.name;
     document.getElementById("settingsContactInput").value = currentUser.contact;
-    document.getElementById("settingsAdminShortcut").style.display = isAdmin() ? "inline-flex" : "none";
+    const settingsAdminShortcut = document.getElementById("settingsAdminShortcut");
+    if (settingsAdminShortcut) {
+        settingsAdminShortcut.style.display = isAdmin() ? "inline-flex" : "none";
+    }
+    
 }
 
 function handleUpdateUserDetails(event) {
@@ -636,6 +639,17 @@ function handleUpdateUserDetails(event) {
             p.posterName = newName;
         }
     });
+
+    const userQr = typeof getUserPersonalQrTag === "function" ? getUserPersonalQrTag() : null;
+    if (userQr) {
+        userQr.ownerName = `${newName} (${newContact})`;
+        fetch("/Portal/RegisterQrTag", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userQr)
+        }).catch(() => {});
+        if (typeof renderBalikQrTagsList === "function") renderBalikQrTagsList();
+    }
 
     saveState();
     updateAuthUI();
@@ -671,8 +685,8 @@ function handleProfilePictureChange(event) {
 
 function handleDeleteOwnAccount() {
     if (!currentUser) return;
-    if (!confirm("Permanently delete your account and all posts created under it?")) return;
-
+    openDeleteModal("Are you sure you want to delete this account?", () => {
+    });
     const targetEmail = currentUser.email;
     users = users.filter(u => u.email !== targetEmail);
     posts = posts.filter(p => p.posterEmail !== targetEmail);
@@ -776,8 +790,16 @@ function isValidContactDetail(value, allowEmptyOrFallback = false) {
         return true;
     }
 
+    if (/^[A-Za-z0-9\s._\-@:\/]+$/.test(trimmed) && trimmed.length >= 3) {
+        return true;
+    }
+
     return false;
 }
+
+
+
+
 
     async function handleCreatePost(event) {
     event.preventDefault();
@@ -944,7 +966,7 @@ function renderFeed() {
         <h3 class="post-title">${escapeHtml(post.title)}</h3>
         <p class="post-desc">${escapeHtml(post.description)}</p>
 
-        ${post.photo ? `<img class="item-photo" src="${post.photo}" alt="${escapeHtml(post.title)}" />` : ""}
+         ${post.photo ? `<img class="item-photo ${post.type === "found" ? "item-photo-blurred" : ""}" src="${post.photo}" alt="${escapeHtml(post.title)}" />` : ""}
 
         <div class="found-spot-banner">
           <strong>${post.type === "found" ? "Where Found:" : "Where Last Seen:"}</strong> ${escapeHtml(post.whereFound)}
@@ -1726,66 +1748,138 @@ let balikQrTags = [];
 let qrCameraStream = null;
 let qrCameraScanTimer = null;
 
-function drawBalikQrMatrix(canvas, codeText) {
+function drawBalikQrMatrix(canvas, codeText, itemName = "", ownerName = "") {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const size = canvas.width;
-    ctx.clearRect(0, 0, size, size);
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // 1. Cream sticker background & maroon border
+    ctx.fillStyle = "#FFF9E6";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#660000";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+
+    // Gold top bar
+    ctx.fillStyle = "#FFD700";
+    ctx.fillRect(10, 10, w - 20, 8);
+
+    // 2. Header text
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#660000";
+    ctx.font = "800 32px Arial, sans-serif";
+    ctx.fillText("IS IT LOST", w / 2, 62);
+
+    ctx.fillStyle = "#4a3b3b";
+    ctx.font = "700 13px Arial, sans-serif";
+    ctx.fillText("BACK-TO-LEGIT KEEPER \u2022 PUP STA. MESA", w / 2, 86);
+
+    // 3. Item name
+    ctx.fillStyle = "#1f1414";
+    ctx.font = "700 22px Arial, sans-serif";
+    const displayItem = (itemName || "Tagged Item").slice(0, 32);
+    ctx.fillText(displayItem, w / 2, 126);
+
+    // 4. White QR box with maroon border
+    const qrBoxSize = 290;
+    const qrBoxX = (w - qrBoxSize) / 2;
+    const qrBoxY = 144;
+
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+    ctx.strokeStyle = "#660000";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
 
-    const gridCount = 21;
-    const margin = 16;
-    const cellSize = Math.floor((size - margin * 2) / gridCount);
-    const offset = Math.floor((size - cellSize * gridCount) / 2);
+    // 5. Real scannable QR code inside the box
+    if (typeof qrcode === "function") {
+        const qr = qrcode(0, "M");
+        qr.addData(codeText);
+        qr.make();
 
-    let hash = 2166136261;
-    for (let i = 0; i < codeText.length; i++) {
-        hash ^= codeText.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
+        const count = qr.getModuleCount();
+        const pad = 18;
+        const inner = qrBoxSize - pad * 2;
+        const cell = inner / count;
 
-    const isFinderCell = (r, c) => {
-        const inTopLeft = r < 7 && c < 7;
-        const inTopRight = r < 7 && c >= gridCount - 7;
-        const inBottomLeft = r >= gridCount - 7 && c < 7;
-        if (!inTopLeft && !inTopRight && !inBottomLeft) return false;
-
-        const lr = r >= gridCount - 7 ? r - (gridCount - 7) : r;
-        const lc = c >= gridCount - 7 ? c - (gridCount - 7) : c;
-        const onOuterBorder = lr === 0 || lr === 6 || lc === 0 || lc === 6;
-        const inInnerCore = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
-        return onOuterBorder || inInnerCore;
-    };
-
-    ctx.fillStyle = "#3a0000";
-    for (let r = 0; r < gridCount; r++) {
-        for (let c = 0; c < gridCount; c++) {
-            if (isFinderCell(r, c)) {
-                ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
-            } else {
-                const bitSeed = ((hash >>> ((r * gridCount + c) % 24)) ^ (r * 31 + c * 17)) & 1;
-                if (bitSeed === 1) {
-                    ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+        ctx.fillStyle = "#4A0000";
+        for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+                if (qr.isDark(r, c)) {
+                    ctx.fillRect(
+                        qrBoxX + pad + c * cell,
+                        qrBoxY + pad + r * cell,
+                        Math.ceil(cell),
+                        Math.ceil(cell)
+                    );
                 }
             }
         }
     }
+
+    // 6. Owner, Tag ID, and SCAN ME footer
+    ctx.fillStyle = "#1f1414";
+    ctx.font = "700 18px Arial, sans-serif";
+    ctx.fillText(`Owner: ${ownerName || "Registered Iskolar"}`, w / 2, 472);
+
+    ctx.fillStyle = "#4a3b3b";
+    ctx.font = "600 14px Arial, sans-serif";
+    ctx.fillText(`Tag ID: ${codeText}`, w / 2, 500);
+
+    ctx.fillStyle = "#660000";
+    ctx.font = "800 28px Arial, sans-serif";
+    ctx.fillText("SCAN ME", w / 2, 548);
+}
+
+function getUserPersonalQrTag() {
+    if (!currentUser || !currentUser.email || !Array.isArray(balikQrTags)) return null;
+    return balikQrTags.find(t => (t.ownerEmail || "").toLowerCase() === currentUser.email.toLowerCase()) || null;
 }
 
 function renderBalikQrTagsList() {
     const container = document.getElementById("qrSavedTagsList");
+    const genBtn = document.querySelector('button[onclick="generateBalikQrTag()"]');
+    const personalTag = getUserPersonalQrTag();
+
+    if (genBtn) {
+        if (personalTag) {
+            genBtn.disabled = true;
+            genBtn.textContent = "Personal QR Already Generated (Synced to Profile)";
+            genBtn.style.opacity = "0.7";
+            genBtn.style.cursor = "not-allowed";
+        } else {
+            genBtn.disabled = false;
+            genBtn.textContent = "Generate Printable QR Sticker";
+            genBtn.style.opacity = "1";
+            genBtn.style.cursor = "pointer";
+        }
+    }
+
+    if (personalTag) {
+        const previewBox = document.getElementById("qrStickerPreview");
+        if (previewBox) previewBox.style.display = "block";
+        drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), personalTag.tagId, personalTag.itemName, personalTag.ownerName);
+        const caption = document.getElementById("qrStickerCaption");
+        if (caption) caption.textContent = `${personalTag.tagId} • ${personalTag.itemName || "Personal Belongings"}`;
+    }
+
     if (!container) return;
 
-    if (!Array.isArray(balikQrTags) || balikQrTags.length === 0) {
-        container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">No QR tags generated yet. Name an item above to create your first printable sticker.</div>`;
+    const visibleTags = currentUser
+        ? balikQrTags.filter(t => (t.ownerEmail || "").toLowerCase() === currentUser.email.toLowerCase())
+        : [];
+
+    if (!Array.isArray(visibleTags) || visibleTags.length === 0) {
+        container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">No personal QR tag generated yet. Generate once to link it to your profile.</div>`;
         return;
     }
 
-    container.innerHTML = balikQrTags.map(tag => `
+    container.innerHTML = visibleTags.map(tag => `
         <div class="qr-tag-item">
             <div>
-                <strong>${tag.tagId}</strong> — ${tag.itemName || "Unnamed Item"}
+                <strong>${tag.tagId}</strong> — ${tag.itemName || "Personal Belongings"}
                 ${tag.note ? `<div style="font-size:0.78rem; color:var(--text-muted);">Note: ${tag.note}</div>` : ""}
             </div>
             <button type="button" class="btn btn-outline-maroon btn-sm" onclick="selectBalikQrTag('${tag.tagId.replace(/'/g, "\\'")}')">Preview / Lookup</button>
@@ -1803,7 +1897,9 @@ function selectBalikQrTag(tagId) {
     const caption = document.getElementById("qrStickerCaption");
     if (caption) caption.textContent = `${match.tagId} • ${match.itemName}`;
 
-    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), match.tagId);
+    const previewBox = document.getElementById("qrStickerPreview");
+    if (previewBox) previewBox.style.display = "block";
+    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), match.tagId, match.itemName, match.ownerName);
     lookupManualQrCode();
 }
 
@@ -1818,17 +1914,20 @@ async function generateBalikQrTag() {
         }
         return;
     }
-    const itemInput = document.getElementById("qrItemLabel");
-    const noteInput = document.getElementById("qrOwnerInfo");
-    const itemName = itemInput ? itemInput.value.trim() : "";
-    const returnNote = noteInput ? noteInput.value.trim() : "";
 
-    if (!itemName) {
+    const existingTag = getUserPersonalQrTag();
+    if (existingTag) {
         if (typeof showToast === "function") {
-            showToast("Please enter an item name to tag.");
+            showToast("You already have your personal QR tag synced to your profile. It can only be generated once.");
         }
+        selectBalikQrTag(existingTag.tagId);
         return;
     }
+
+    const itemInput = document.getElementById("qrItemLabel");
+    const noteInput = document.getElementById("qrOwnerInfo");
+    const itemName = (itemInput ? itemInput.value.trim() : "") || "Personal Belongings";
+    const returnNote = noteInput ? noteInput.value.trim() : "";
 
     const activeUser = typeof currentUser !== "undefined" && currentUser ? currentUser : null;
     const ownerName = activeUser ? (activeUser.name || activeUser.fullName || "Registered Iskolar") : "Registered Iskolar";
@@ -1863,7 +1962,7 @@ async function generateBalikQrTag() {
     const previewBox = document.getElementById("qrStickerPreview");
     if (previewBox) previewBox.style.display = "block";
 
-    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), tagId);
+    drawBalikQrMatrix(document.getElementById("qrStickerCanvas"), tagId, itemName, ownerName);
     const caption = document.getElementById("qrStickerCaption");
     if (caption) caption.textContent = `${tagId} • ${itemName}`;
 
@@ -2071,3 +2170,42 @@ function switchQrScanMethod(method) {
         if (pasteBox) pasteBox.style.display = "grid";
     }
 }
+
+let pendingDeleteAction = null;
+
+function openDeleteModal(message, onConfirm) {
+    const modal = document.getElementById("deleteConfirmModal");
+    const text = document.getElementById("deleteConfirmText");
+    if (!modal) return;
+
+    if (text) text.textContent = message;
+    pendingDeleteAction = onConfirm;
+    modal.style.display = "flex";
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById("deleteConfirmModal");
+    if (modal) modal.style.display = "none";
+    pendingDeleteAction = null;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const cancelBtn = document.getElementById("cancelDeleteBtn");
+    const confirmBtn = document.getElementById("confirmDeleteBtn");
+    const modal = document.getElementById("deleteConfirmModal");
+
+    if (cancelBtn) cancelBtn.addEventListener("click", closeDeleteModal);
+    if (confirmBtn) {
+        confirmBtn.addEventListener("click", () => {
+            if (typeof pendingDeleteAction === "function") {
+                pendingDeleteAction();
+            }
+            closeDeleteModal();
+        });
+    }
+    if (modal) {
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeDeleteModal();
+        });
+    }
+});

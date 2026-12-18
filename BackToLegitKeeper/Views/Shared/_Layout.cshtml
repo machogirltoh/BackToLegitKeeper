@@ -14,12 +14,12 @@
     <header class="navbar">
         <div class="navbar-inner">
             <a class="brand-link" onclick="navigateTo('home')">
-                <svg width="42" height="42" viewBox="0 0 64 64" aria-label="Back-to-Legit Keeper Logo">
-                    <circle cx="32" cy="32" r="30" fill="#450000" stroke="#FFD700" stroke-width="3" />
-                    <circle cx="32" cy="32" r="24" fill="none" stroke="#FFD700" stroke-width="1.2" stroke-dasharray="3 2" />
-                    <polygon points="32,12 36.8,22.2 48,23.6 39.8,31.4 42,42.5 32,37 22,42.5 24.2,31.4 16,23.6 27.2,22.2" fill="#FFD700" />
-                    <circle cx="32" cy="31" r="6" fill="#660000" stroke="#FFD700" stroke-width="1.5" />
-                </svg>
+                <img src="~/images/Loading Page.png"
+                     asp-append-version="true"
+                     alt="Back-to-Legit Keeper Logo"
+                     width="42"
+                     height="42"
+                     style="border-radius: 50%; object-fit: cover;" />
                 <div class="brand-title-group">
                     <span class="brand-name">Back-to-Legit Keeper</span>
                     <span class="brand-sub">Polytechnic University of the Philippines - Sta. Mesa</span>
@@ -98,11 +98,37 @@
 
     <div id="toastContainer" class="toast-container"></div>
 
-    <footer>
-        Back-to-Legit Keeper &bull; PUP Lost and Found System
-    </footer>
-
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="~/js/portal.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+
+<footer class="global-footer">
+    <div class="global-footer-container">
+        <div class="global-footer-left">
+            <div class="global-footer-tagline">
+                Is it lost in<br />
+                <span>PUP</span> too?
+            </div>
+        </div>
+
+        <div class="global-footer-center">
+            @@2026 BALIK (Back-to-Legit Keeper). All rights reserved.
+        </div>
+
+        <div class="global-footer-right">
+            <div class="global-footer-col">
+                <h4>EXPLORE</h4>
+                <a href="https://docs.google.com/document/d/1lcCCwdhrRdqYMVfK5vSUyjrTnHiiCqYzlLwz6OmqOiA/edit?tab=t.0" target="_blank" rel="noopener noreferrer">&bull; Terms and Conditions</a>
+                <a href="<--Paste here-->" target="_blank" rel="noopener noreferrer">&bull; Feedback</a>
+            </div>
+            <div class="global-footer-col">
+                <h4>ABOUT US</h4>
+                <span>&bull; +63 917 123 4567</span>
+                <a href="mailto:Balik@gmail.com">&bull; Balik@gmail.com</a>
+                <span>&bull; Manila, Philippines</span>
+            </div>
+        </div>
+    </div>
+</footer>

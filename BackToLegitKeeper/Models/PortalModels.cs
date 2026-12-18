@@ -150,6 +150,11 @@ public static class ContactValidationHelper
         {
             return true;
         }
+        // 4. Allow general Messenger names / words and numbers (at least 3 characters)
+        if (Regex.IsMatch(trimmed, @"^[A-Za-z0-9\s._\-@:\/]+$") && trimmed.Length >= 3)
+        {
+            return true;
+        }
 
         return false;
     }

@@ -1,11 +1,14 @@
-﻿using System.Text.Json;
+﻿using BackToLegitKeeper.Data; // change if ApplicationDbContext uses a different namespace
 using BackToLegitKeeper.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace BackToLegitKeeper.Controllers;
 
 public class PortalController : Controller
 {
+    private readonly ApplicationDbContext _context;
     private readonly string _stateFilePath;
     private static readonly object FileLock = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -14,8 +17,9 @@ public class PortalController : Controller
         WriteIndented = true
     };
 
-    public PortalController(IWebHostEnvironment env)
+    public PortalController(ApplicationDbContext context, IWebHostEnvironment env)
     {
+        _context = context;
         var dataFolder = Path.Combine(env.ContentRootPath, "App_Data");
         Directory.CreateDirectory(dataFolder);
         _stateFilePath = Path.Combine(dataFolder, "portal-state.json");
@@ -42,7 +46,6 @@ public class PortalController : Controller
             return Ok(new { hasSavedState = snapshot is not null, state = snapshot });
         }
     }
-
 
     [HttpPost]
     public IActionResult ValidatePost([FromBody] LostFoundPost post)
@@ -75,22 +78,46 @@ public class PortalController : Controller
     }
 
     [HttpPost]
-    public IActionResult SaveState([FromBody] PortalStateSnapshot snapshot)
+    public async Task<IActionResult> SaveState([FromBody] PortalStateSnapshot state)
     {
-        if (snapshot is null)
-        {
-            return BadRequest(new { ok = false, message = "Invalid state payload." });
-        }
+        if (state == null)
+            return BadRequest();
 
+        // 1. Save to App_Data/portal-state.json
         lock (FileLock)
         {
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
+            var json = JsonSerializer.Serialize(state, JsonOptions);
             System.IO.File.WriteAllText(_stateFilePath, json);
         }
 
-        return Ok(new { ok = true });
-    }
+        // 2. Sync users to SQL Server (BalikDb)
+        if (state.Users != null)
+        {
+            foreach (var incomingUser in state.Users)
+            {
+                var normalizedEmail = (incomingUser.Email ?? "").Trim().ToLower();
+                var existingUser = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
+                if (existingUser == null)
+                {
+                    _context.Users.Add(incomingUser);
+                }
+                else
+                {
+                    existingUser.Name = incomingUser.Name;
+                    existingUser.Contact = incomingUser.Contact;
+                    existingUser.Password = incomingUser.Password;
+                    existingUser.Role = incomingUser.Role;
+                    existingUser.Avatar = incomingUser.Avatar;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+        return Ok(new { success = true });
+    }
 
     private PortalStateSnapshot LoadSnapshotUnsafe()
     {
@@ -166,9 +193,4 @@ public class PortalController : Controller
             return Ok(new { ok = true, tag = match });
         }
     }
-
-
-
-
-
 }
